@@ -131,43 +131,29 @@ export function MemberGallery({
               <MemberPortrait member={featured} />
             </div>
 
-            {/* Its own layer, so the caption above it does not have to own a
-                background at all.
-
-                A band along the foot, not a wash over the picture. It used to
-                cover the whole frame — 85% black at the bottom, still 35%
-                halfway up — which dimmed the face it was meant to label. Now
-                it is the bottom third only, and lighter: enough behind the
-                name and the two buttons to carry white type, and nothing at
-                all over the face. */}
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/85 via-black/60 via-45% to-transparent"
-            />
-
-            <figcaption
-              data-theme="inverse"
-              data-rules="off"
-              // The inverse theme is here for its text colours — white, and a
-              // light grey under it — but it also paints a background, which
-              // sat under the gradient and turned it into a solid black bar
-              // below the photograph instead of a wash across it. Inline,
-              // because a utility class ties with the theme block on
-              // specificity and the winner is then down to stylesheet order.
-              style={{ backgroundColor: 'transparent' }}
-              className="p-lg gap-md absolute inset-x-0 bottom-0 flex items-end justify-between"
+            {/* The same frosted bar the core cards raise on hover: name, their
+                one-liner, and their links, on a thin strip of white glass over
+                the foot of the photograph rather than a dark wash across it.
+                It rises in each time the person changes, because the figure is
+                keyed on them. */}
+            <motion.figcaption
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.1, ease: EASE_OUT_BRAND }}
+              className="inset-x-sm bottom-sm gap-sm p-sm absolute flex items-start rounded-md border border-white/60 bg-white/75 shadow-md backdrop-blur-md"
             >
-              {/* The name and nothing under it. The rank used to sit here,
-                  and the tab the reader is on already says which rank this
-                  is. */}
-              <p className="text-h3 min-w-0">{featured.name}</p>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="text-body text-text leading-tight font-semibold">{featured.name}</p>
+                {featured.quote && (
+                  <p className="text-small text-text-muted line-clamp-3 leading-snug italic">
+                    “{featured.quote}”
+                  </p>
+                )}
+              </div>
 
-              {/* A link is drawn only for a field the roster has. Senior
-                  members came with LinkedIn and no email, so they show one;
-                  three members have no LinkedIn and show email alone. The
-                  address is behind `mailto:` rather than printed: these are
-                  college addresses, and text on the page is the first thing
-                  a scraper reads. */}
+              {/* A link is drawn only for a field the roster has. The address
+                  is behind `mailto:` rather than printed: text on the page is
+                  the first thing a scraper reads. */}
               {(featured.linkedin || featured.email) && (
                 <ul className="gap-xs flex shrink-0">
                   {featured.linkedin && (
@@ -188,7 +174,7 @@ export function MemberGallery({
                   )}
                 </ul>
               )}
-            </figcaption>
+            </motion.figcaption>
           </motion.figure>
 
           {showTeams && (

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { ClubMember } from '@/data/team';
-import { TEAM_FAN } from '../data';
+import { SocialIcon } from '@/components/ui';
+import { TEAM_FAN, TEAM_GALLERY } from '../data';
 import { CardDeal, DEAL_GAP, DEAL_RATIO } from './CardDeal';
 import { CardFan, type FanCard } from './CardFan';
 import { MemberPortrait } from './MemberPortrait';
+import { SocialPill } from './SocialPill';
 
 /**
  * One core rank, as two hands of cards.
@@ -130,16 +132,39 @@ export function CoreFan({ members }: { members: ClubMember[] }) {
         <MemberPortrait member={member} />
         {/* The shade belongs to the name block, not to the card: it is
             exactly as tall as the name's lines plus a short fade above them.
-            A band sized as a share of the card was either too much on the big
-            laptop cards or too little where the small tablet and phone cards
-            wrap a name onto two lines. */}
-        <span className="p-sm pt-lg absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-black/85 via-black/65 via-55% to-transparent text-left">
-          {/* The name, and nothing under it. Every card in a hand holds the
-              same posting and the heading beside the fan already says which
-              one, so printing it six times said nothing and crowded the
-              photograph it was sitting on. It stays in the button's
-              accessible name, which is read one card at a time. */}
+            It steps aside while the glass bar is up, so the name is not
+            printed twice. */}
+        <span className="p-sm pt-lg duration-base ease-out-brand absolute inset-x-0 bottom-0 flex flex-col bg-gradient-to-t from-black/85 via-black/65 via-55% to-transparent text-left transition-opacity group-data-[revealed]:opacity-0">
           <span className="text-caption leading-tight font-semibold">{member.name}</span>
+        </span>
+      </span>
+    ),
+    // The one-liner and LinkedIn, on a thin frosted bar that rises over the
+    // foot of the card on hover, focus or tap. Outside the card's button —
+    // see `FanCard.reveal` — because it holds a link of its own.
+    reveal: (
+      <span className="@container block">
+        <span className="gap-xs p-xs flex flex-col items-start rounded-md border border-white/60 bg-white/75 shadow-md backdrop-blur-md @[10rem]:flex-row">
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+            <span className="text-caption text-text leading-tight font-semibold">
+              {member.name}
+            </span>
+            {member.quote && (
+              <span className="text-small text-text-muted line-clamp-3 leading-snug italic">
+                “{member.quote}”
+              </span>
+            )}
+          </span>
+          {member.linkedin && (
+            <ul className="shrink-0">
+              <SocialPill
+                href={member.linkedin}
+                label={TEAM_GALLERY.linkedin.replace('{name}', member.name)}
+              >
+                <SocialIcon name="linkedin" size={14} />
+              </SocialPill>
+            </ul>
+          )}
         </span>
       </span>
     ),

@@ -91,6 +91,7 @@ export function CardDeal({
         const isActive = card.id === activeId;
         const isHovered = card.id === hoveredId;
         const raise = isActive ? -12 : isHovered ? -8 : 0;
+        const revealed = !!card.reveal && (isActive || isHovered);
 
         // A slightly untidy deck, so it reads as a pile of cards and not as
         // one card. Fixed per position, so it is the same pile every time.
@@ -99,7 +100,6 @@ export function CardDeal({
         return (
           <motion.div
             key={card.id}
-            className="absolute top-0 left-0"
             initial={{
               x: origin.x - cardWidth / 2,
               y: origin.y - cardHeight / 2,
@@ -110,14 +110,21 @@ export function CardDeal({
             transition={{ ...spring, delay: dealt ? 0 : HOLD }}
             onHoverStart={() => setHoveredId(card.id)}
             onHoverEnd={() => setHoveredId((c) => (c === card.id ? null : c))}
+            // On the wrapper rather than the button: focus bubbles, so tabbing
+            // from the card into the link on its bar keeps the bar up.
+            onFocus={() => setHoveredId(card.id)}
+            onBlur={(event) => {
+              if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+              setHoveredId((c) => (c === card.id ? null : c));
+            }}
+            data-revealed={revealed || undefined}
             style={{ zIndex: isActive ? 3 : isHovered ? 2 : 1 }}
+            className="group absolute top-0 left-0"
           >
             <button
               type="button"
               aria-label={card.label}
               onClick={() => onPick(card)}
-              onFocus={() => setHoveredId(card.id)}
-              onBlur={() => setHoveredId((c) => (c === card.id ? null : c))}
               className="block cursor-pointer rounded-lg"
             >
               <span
@@ -134,6 +141,18 @@ export function CardDeal({
                 {card.face}
               </span>
             </button>
+            {card.reveal && (
+              <div
+                // Hidden bars are inert, so their links are not tab stops.
+                inert={!revealed}
+                className={cn(
+                  'duration-base ease-out-brand absolute inset-x-1.5 bottom-1.5 transition-[opacity,transform]',
+                  revealed ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
+                )}
+              >
+                {card.reveal}
+              </div>
+            )}
           </motion.div>
         );
       })}

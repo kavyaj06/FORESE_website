@@ -9,6 +9,12 @@ export interface FanCard {
   label: string;
   /** What is printed on the card. */
   face: ReactNode;
+  /**
+   * Shown over the foot of the card while it is hovered, focused or raised.
+   * Optional, and only `CardDeal` draws it. Rendered beside the card's button
+   * rather than inside it, so it may hold links.
+   */
+  reveal?: ReactNode;
 }
 
 interface CardFanProps {
