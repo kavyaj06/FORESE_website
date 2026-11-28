@@ -227,6 +227,11 @@ export interface PrepTopic {
    * turns over to repeat what was already printed on it is a pointless one.
    */
   chipFlips: [string, string, string, string];
+  /**
+   * The card's main photograph, when the deterministic pick from the event
+   * album is the wrong picture for the topic. Absent on most topics.
+   */
+  photo?: string;
 }
 
 /**
@@ -255,6 +260,10 @@ export const PREP_TOPICS: PrepTopic[] = [
   {
     id: 'aptitude',
     label: 'Aptitude',
+    // A student working through a sheet at a desk with a panellist at a
+    // laptop. The album has no picture of the aptitude paper itself, and the
+    // default pick was volunteers standing outside by a car park.
+    photo: '/gallery/mock-placement-drive-2026/04.jpg',
     body: 'Think fast. Stay accurate. Build your fundamentals, practice with a timer, and learn from every mistake.',
     chips: [
       'Master the basics',

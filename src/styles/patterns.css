@@ -149,3 +149,35 @@
     outline-offset: 2px;
   }
 }
+
+/* ----------------------------------------------------------------------------
+ * CORE STAGE — the senior core's 3D section on /team.
+ * --------------------------------------------------------------------------*/
+
+/* The receding floor's ruling: the same 64px engineering grid as
+   `bg-line-grid`, in the stage's own fainter line colour. */
+@utility bg-stage-floor {
+  background-image:
+    linear-gradient(to right, var(--color-stage-floor-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-stage-floor-line) 1px, transparent 1px);
+  background-size: var(--spacing-stage-floor) var(--spacing-stage-floor);
+}
+
+/* Fades the floor out at the horizon, at the viewer's feet, and towards both
+   edges of the window, so the space has no visible box. */
+@utility mask-stage-floor {
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0%, #000 22%, #000 62%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0%, #000 22%, #000 62%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* The dot field fades towards every edge, so the section has no visible box. */
+@utility mask-stage-dots {
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 40%, transparent 100%);
+}

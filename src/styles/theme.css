@@ -347,6 +347,46 @@
   --duration-slow: 350ms;
 
   /* --------------------------------------------------------------------
+   * CORE STAGE — the senior core's 3D section on /team.
+   * Its card is a deeper black than the rest of the site's cards (a
+   * gradient with a lit top edge) because it stands in 3D on a lit floor,
+   * where a flat black reads as a hole. Its own block so none of it leaks
+   * into the shared palette.
+   * ------------------------------------------------------------------*/
+  --color-stage-card-top: #1f1f1f;
+  --color-stage-card-mid: #0d0d0d;
+  --color-stage-card-bottom: #000000;
+  --color-stage-card-border: rgb(255 255 255 / 0.08);
+  --color-stage-card-meta: #a1a1aa;
+  --color-stage-watermark: rgb(255 255 255 / 0.05);
+  --color-stage-sheen: rgb(255 255 255 / 0.16);
+  --color-stage-floor-line: rgb(0 0 0 / 0.09);
+  --color-stage-glow: rgb(0 0 0 / 0.04);
+  --color-stage-glow-lit: rgb(240 78 35 / 0.12);
+  --color-stage-line: #a3a3a3;
+  /* The light that runs along a line to a quote on hover, and the ring the
+     quote gets once it arrives. */
+  --color-stage-pulse: rgb(240 78 35 / 0.6);
+  --shadow-stage-quote-lit:
+    0 0 0 4px rgb(240 78 35 / 0.14), 0 14px 30px -12px rgb(240 78 35 / 0.28);
+  --shadow-stage-quote-drag:
+    0 24px 44px -14px rgb(16 16 18 / 0.3), 0 4px 10px -4px rgb(16 16 18 / 0.12);
+  --shadow-stage-card:
+    inset 0 1px 0 rgb(255 255 255 / 0.1), 0 40px 70px -28px rgb(0 0 0 / 0.55),
+    0 18px 36px -18px rgb(0 0 0 / 0.35);
+  --shadow-stage-tile: 0 14px 30px -12px rgb(16 16 18 / 0.18), 0 2px 6px -2px rgb(16 16 18 / 0.08);
+  --radius-stage-card: 22px;
+  --text-stage-title: clamp(2.25rem, 1.4rem + 3.4vw, 3.5rem);
+  --text-stage-title--line-height: 1.05;
+  --text-stage-title--font-weight: 700;
+  --text-stage-title--letter-spacing: -0.035em;
+  --text-stage-role: 1.6875rem;
+  --text-stage-mark: 11rem;
+  --tracking-stage-eyebrow: 0.2em;
+  --tracking-stage-meta: 0.12em;
+  --spacing-stage-floor: 64px;
+
+  /* --------------------------------------------------------------------
    * BREAKPOINTS — named for the responsive strategy in the plan.
    * Tailwind defaults are kept; these add intent-revealing aliases.
    * ------------------------------------------------------------------*/

@@ -8,7 +8,9 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/lib/cn';
 import { CLUB_MEMBERS, type ClubMember, type MemberRank } from '@/data/team';
 import { byRoleThenName, CORE_RANKS } from '@/data/teams';
-import { CoreFan } from '../components/CoreFan';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { CorePhoneStage } from '../components/CorePhoneStage';
+import { CoreStage3D } from '../components/CoreStage3D';
 import { MemberGallery } from '../components/MemberGallery';
 import { MemberCard } from '../components/MemberCard';
 import { TEAM_CORE_TABS, TEAM_GROUP_TABS } from '../data';
@@ -43,6 +45,7 @@ type CoreRank = Extract<MemberRank, 'senior-core' | 'junior-core' | 'lead' | 'se
  */
 export function TeamBrowser() {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const phone = useMediaQuery('(max-width: 767px)');
   const [group, setGroup] = useState<Group>('core');
   const [coreRank, setCoreRank] = useState<CoreRank>('senior-core');
 
@@ -104,6 +107,7 @@ export function TeamBrowser() {
   // hierarchy that matters: rendered at one scale the page would say the
   // twenty-three and the ninety are interchangeable.
   const featured = group === 'core';
+  const stageTitle = TEAM_CORE_TABS.find((tab) => tab.id === coreRank)?.label ?? '';
 
   return (
     <section>
@@ -141,64 +145,77 @@ export function TeamBrowser() {
         </Container>
       </div>
 
-      <Container className="pt-2xl pb-section">
-        <div key={`${group}-${group === 'core' ? coreRank : 'all'}`}>
-          {featured && !prefersReducedMotion ? (
-            // The core ranks are a hand of cards: posts at the front, and the
-            // people in a post behind it. See `CoreFan` for which ranks show
-            // posts and which show people, and why that is read off the
-            // roster rather than listed.
-            <CoreFan members={visible} />
-          ) : featured ? (
-            // Reduced motion gets what this tab rendered before the fan: the
-            // same people, in rows. A different tree rather than the same one
-            // moving less, which is the site's rule — and a fallback this
-            // page has already been shipping.
-            //
-            // Rows rather than a grid, for two reasons the grid could not
-            // answer. A rank whose count is not a multiple of the columns left
-            // its last row ranged left with empty cells beside it, and the
-            // senior core has a shape of its own: one president, two vice
-            // presidents, then the general secretaries. Rows that centre
-            // themselves give both, and every card stays the width it would
-            // have had in a five-column grid.
-            <div className="gap-lg flex flex-col">
-              {(coreRank === 'senior-core' ? roleRows(visible) : [visible]).map((row, rowIndex) => (
-                <ul key={row[0]?.id ?? rowIndex} className="gap-lg flex flex-wrap justify-center">
-                  {row.map((member, index) => (
-                    // `flex` so the card fills the row's height: a grid
-                    // stretched its cells and a flex line does not pass that
-                    // on to a child asking for `h-full`, which left two cards
-                    // side by side ending forty pixels apart.
-                    <li key={member.id} className={cn(CORE_CARD, 'flex')}>
-                      <Card
-                        member={member}
-                        index={index}
-                        columns={5}
-                        prefersReducedMotion={prefersReducedMotion}
-                        open={openId === member.id}
-                        onToggle={() =>
-                          setOpenId((current) => (current === member.id ? null : member.id))
-                        }
-                        size="feature"
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
-          ) : (
-            // The two member ranks are a gallery: a grid of portraits with
-            // one of them held large beside it. See `MemberGallery`. The
-            // group tabs above are its sections — the club's roster has no
-            // working team on anybody, so Senior Members and Members are the
-            // only real division there is to navigate by.
-            // Senior members are not divided into teams, so their gallery has
-            // no team list.
-            <MemberGallery members={visible} showTeams={group !== 'senior-member'} />
-          )}
-        </div>
-      </Container>
+      {featured && !prefersReducedMotion ? (
+        // Every core rank is a 3D stage: its postings standing on a floor.
+        // It sits outside the content column so its floor can run to both
+        // edges of the window; it lines its own content up with the page.
+        // See `CoreStage3D`.
+        // Phones get their own stage: a swiped deck and a timeline, since
+        // the fan and its side quotes do not fit. See `CorePhoneStage`.
+        phone ? (
+          <CorePhoneStage key={`${group}-${coreRank}`} members={visible} title={stageTitle} />
+        ) : (
+          <CoreStage3D key={`${group}-${coreRank}`} members={visible} title={stageTitle} />
+        )
+      ) : (
+        <Container className="pt-2xl pb-section">
+          <div key={`${group}-${group === 'core' ? coreRank : 'all'}`}>
+            {featured ? (
+              // Reduced motion gets what this tab rendered before the fan: the
+              // same people, in rows. A different tree rather than the same one
+              // moving less, which is the site's rule — and a fallback this
+              // page has already been shipping.
+              //
+              // Rows rather than a grid, for two reasons the grid could not
+              // answer. A rank whose count is not a multiple of the columns left
+              // its last row ranged left with empty cells beside it, and the
+              // senior core has a shape of its own: one president, two vice
+              // presidents, then the general secretaries. Rows that centre
+              // themselves give both, and every card stays the width it would
+              // have had in a five-column grid.
+              <div className="gap-lg flex flex-col">
+                {(coreRank === 'senior-core' ? roleRows(visible) : [visible]).map(
+                  (row, rowIndex) => (
+                    <ul
+                      key={row[0]?.id ?? rowIndex}
+                      className="gap-lg flex flex-wrap justify-center"
+                    >
+                      {row.map((member, index) => (
+                        // `flex` so the card fills the row's height: a grid
+                        // stretched its cells and a flex line does not pass that
+                        // on to a child asking for `h-full`, which left two cards
+                        // side by side ending forty pixels apart.
+                        <li key={member.id} className={cn(CORE_CARD, 'flex')}>
+                          <Card
+                            member={member}
+                            index={index}
+                            columns={5}
+                            prefersReducedMotion={prefersReducedMotion}
+                            open={openId === member.id}
+                            onToggle={() =>
+                              setOpenId((current) => (current === member.id ? null : member.id))
+                            }
+                            size="feature"
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  ),
+                )}
+              </div>
+            ) : (
+              // The two member ranks are a gallery: a grid of portraits with
+              // one of them held large beside it. See `MemberGallery`. The
+              // group tabs above are its sections — the club's roster has no
+              // working team on anybody, so Senior Members and Members are the
+              // only real division there is to navigate by.
+              // Senior members are not divided into teams, so their gallery has
+              // no team list.
+              <MemberGallery members={visible} showTeams={group !== 'senior-member'} />
+            )}
+          </div>
+        </Container>
+      )}
     </section>
   );
 }

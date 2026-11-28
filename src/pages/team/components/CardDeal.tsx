@@ -8,6 +8,8 @@ interface CardDealProps {
   /** Which card is raised. `null` raises none of them. */
   activeId: string | null;
   onPick: (card: FanCard) => void;
+  /** Told whenever the hovered or focused card changes. Optional. */
+  onHoverChange?: (id: string | null) => void;
   /** Card width in px. Worked out by the caller, the same for every posting. */
   cardWidth: number;
   /** Cards per row. */
@@ -22,6 +24,12 @@ interface CardDealProps {
    * left of the grid, which it is on wide screens.
    */
   origin: { x: number; y: number };
+  /**
+   * The senior core stage's deal: the deck waits for the posting card to
+   * settle, fades in on it, then every card glides out together on one ease
+   * with no spring overshoot. Off by default, so the other ranks keep theirs.
+   */
+  smooth?: boolean;
   className?: string;
 }
 
@@ -31,6 +39,41 @@ export const DEAL_RATIO = 1.34;
 export const DEAL_GAP = 12;
 /** How long the cards sit as a held deck before they are dealt. */
 const HOLD = 0.15;
+/**
+ * The smooth deal: a short wait while the posting card settles, then the
+ * cards fade in already moving — never a still pile — and glide out on an
+ * even ease-out, so no card darts off or sits behind on the deck.
+ */
+const SMOOTH = { wait: 0.3, fade: 0.2, travel: 0.75, ease: [0.33, 1, 0.68, 1] as const };
+
+/**
+ * Where each card lands: its top-left corner inside the grid box. Rows are
+ * centred both ways. Exported so a caller can draw to the cards — the senior
+ * core stage runs a line from each one to its quote — without measuring them.
+ */
+export function dealSlots(
+  count: number,
+  columns: number,
+  cardWidth: number,
+  width: number,
+  height: number,
+): { x: number; y: number }[] {
+  const cols = Math.max(1, Math.min(count, columns));
+  const rows = Math.ceil(count / cols);
+  const cardHeight = cardWidth * DEAL_RATIO;
+  const top = (height - (rows * cardHeight + (rows - 1) * DEAL_GAP)) / 2;
+
+  return Array.from({ length: count }, (_, index) => {
+    const row = Math.floor(index / cols);
+    const inRow = Math.min(cols, count - row * cols);
+    const col = index - row * cols;
+    const rowSpan = inRow * cardWidth + (inRow - 1) * DEAL_GAP;
+    return {
+      x: (width - rowSpan) / 2 + col * (cardWidth + DEAL_GAP),
+      y: top + row * (cardHeight + DEAL_GAP),
+    };
+  });
+}
 
 const spring = { damping: 24, stiffness: 260, type: 'spring' as const };
 
@@ -54,39 +97,41 @@ export function CardDeal({
   cards,
   activeId,
   onPick,
+  onHoverChange,
   cardWidth,
   columns,
   width,
   height,
   origin,
+  smooth = false,
   className,
 }: CardDealProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  useEffect(() => onHoverChange?.(hoveredId), [hoveredId, onHoverChange]);
   // The hold is a delay on the transition, and framer uses one transition for
   // everything a card animates — left in, it would also slow every hover.
   const [dealt, setDealt] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setDealt(true), (HOLD + 0.6) * 1000);
+    const landed = smooth ? SMOOTH.wait + SMOOTH.travel : HOLD + 0.6;
+    const timer = setTimeout(() => setDealt(true), landed * 1000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [smooth]);
 
-  const n = cards.length;
-  const cols = Math.max(1, Math.min(n, columns));
-  const rows = Math.ceil(n / cols);
+  const entrance = smooth
+    ? {
+        default: { duration: SMOOTH.travel, delay: SMOOTH.wait, ease: SMOOTH.ease },
+        opacity: { duration: SMOOTH.fade, delay: SMOOTH.wait, ease: 'linear' as const },
+      }
+    : { ...spring, delay: HOLD };
+
   const cardHeight = cardWidth * DEAL_RATIO;
-  const used = rows * cardHeight + (rows - 1) * DEAL_GAP;
-  const top = (height - used) / 2;
+  const slots = dealSlots(cards.length, columns, cardWidth, width, height);
 
   return (
     <div className={cn('relative', className)} style={{ width, height }}>
       {cards.map((card, index) => {
-        const row = Math.floor(index / cols);
-        const inRow = Math.min(cols, n - row * cols);
-        const col = index - row * cols;
-        const rowSpan = inRow * cardWidth + (inRow - 1) * DEAL_GAP;
-        const x = (width - rowSpan) / 2 + col * (cardWidth + DEAL_GAP);
-        const y = top + row * (cardHeight + DEAL_GAP);
+        const { x, y } = slots[index];
 
         const isActive = card.id === activeId;
         const isHovered = card.id === hoveredId;
@@ -104,10 +149,11 @@ export function CardDeal({
               x: origin.x - cardWidth / 2,
               y: origin.y - cardHeight / 2,
               rotate: tilt,
-              scale: 0.7,
+              scale: smooth ? 0.55 : 0.7,
+              opacity: smooth ? 0 : 1,
             }}
-            animate={{ x, y: y + raise, rotate: 0, scale: isHovered ? 1.04 : 1 }}
-            transition={{ ...spring, delay: dealt ? 0 : HOLD }}
+            animate={{ x, y: y + raise, rotate: 0, scale: isHovered ? 1.04 : 1, opacity: 1 }}
+            transition={dealt ? spring : entrance}
             onHoverStart={() => setHoveredId(card.id)}
             onHoverEnd={() => setHoveredId((c) => (c === card.id ? null : c))}
             // On the wrapper rather than the button: focus bubbles, so tabbing

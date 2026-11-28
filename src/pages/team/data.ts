@@ -45,6 +45,26 @@ export const TEAM_FAN = {
   noPost: 'Core',
 } as const;
 
+/**
+ * The senior core's 3D section: its (screen-reader) title and the line under
+ * the cards.
+ */
+export const TEAM_STAGE = {
+  title: 'The core team',
+  idle: 'Hover to inspect · Click a card',
+  /** Phones have no hover: the deck is swiped and its cards tapped. */
+  idlePhone: 'Swipe to browse · Tap a card',
+  /** The phone deck's position, and its dots. */
+  position: '{n} / {total}',
+  show: 'Show {post}',
+  viewing: 'Now viewing',
+  replay: 'Replay',
+  replayLabel: 'Replay the deal',
+  cardCta: 'Meet the team',
+  /** Shown beside the open posting while its quotes are on the board. */
+  dragHint: 'Drag a quote to move it',
+} as const;
+
 /** The membership gallery under the Senior Members and Members tabs. */
 export const TEAM_GALLERY = {
   pick: 'Show {name}',

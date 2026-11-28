@@ -27,6 +27,9 @@ const FONT_SIZE_TOKENS = [
   'label',
   'eyebrow',
   'caption',
+  'stage-title',
+  'stage-role',
+  'stage-mark',
 ];
 
 const twMerge = extendTailwindMerge({

@@ -21,7 +21,7 @@ const PHOTOS = albumFor(MOCK_PLACEMENTS_EVENT_ID)?.photos ?? [];
 const SLIDES: StackSlide[] = PREP_TOPICS.map((topic, index) => ({
   id: topic.id,
   category: topic.label,
-  image: PHOTOS[(index * 5) % PHOTOS.length]?.src,
+  image: topic.photo ?? PHOTOS[(index * 5) % PHOTOS.length]?.src,
   description: topic.body,
   thumbnails: [0, 1, 2, 3].map((i) => ({
     tag: topic.chips[i],

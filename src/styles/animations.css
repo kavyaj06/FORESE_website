@@ -113,3 +113,26 @@
 @utility marquee-track {
   animation: forese-marquee 42s linear infinite;
 }
+
+/* ----------------------------------------------------------------------------
+ * CORE STAGE — the decoration behind the senior core's 3D cards on /team.
+ *
+ * All of it is ambient and loops. The global reduced-motion guard above would
+ * freeze it into a flicker, but this section is never mounted under reduced
+ * motion — `TeamBrowser` renders plain rows instead.
+ * --------------------------------------------------------------------------*/
+
+/* The floor drifts towards the viewer by exactly one grid cell, so the loop
+   point is an identical frame. Moved in its own plane, after the tilt. */
+@keyframes forese-stage-floor {
+  from {
+    transform: rotateX(78deg) translateY(calc(var(--spacing-stage-floor) * -1));
+  }
+  to {
+    transform: rotateX(78deg) translateY(0);
+  }
+}
+
+@utility animate-stage-floor {
+  animation: forese-stage-floor 6s linear infinite;
+}
