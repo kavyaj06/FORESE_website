@@ -259,7 +259,7 @@ export interface NavAction {
 }
 
 export const NAV_ACTION: NavAction = {
-  label: 'Coders',
+  label: 'Coders\u2019 Forum',
   href: 'https://coders-forum.vercel.app/',
 };
 

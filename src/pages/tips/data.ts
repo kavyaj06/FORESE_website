@@ -153,6 +153,7 @@ export function guideCaption(topicId: string): string | undefined {
  */
 export function guidePhoto(topicId: string): BandPhoto | undefined {
   if (topicId === FIRST_TOPIC.id) return GROUP_DISCUSSION_PHOTO;
+  if (topicId === 'aptitude') return APTITUDE_PHOTO;
 
   // Only photographs that have actually been supplied: a `GalleryPhoto` has
   // no `src` until the club uploads one, and a band around nothing is a grey
@@ -187,6 +188,18 @@ export const GROUP_DISCUSSION_PHOTO = {
   width: 1400,
   height: 1050,
   alt: 'A discussion under way around a long table in a seminar room, the rest of the group listening to the person speaking.',
+} as const;
+
+/**
+ * The aptitude guide's photograph: the paper being sat at the club's mock
+ * placements, supplied by the club for this guide. A wide frame, which suits
+ * the band it opens in.
+ */
+export const APTITUDE_PHOTO = {
+  src: '/images/aptitude/01.jpg',
+  width: 1399,
+  height: 366,
+  alt: 'Students at computer desks in a hall, sitting the aptitude test, seen from the back of the room.',
 } as const;
 
 export const GROUP_DISCUSSION_INTRO = {
