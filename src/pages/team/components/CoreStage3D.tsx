@@ -15,7 +15,8 @@ import {
   DEAL_STAGGER,
   fanSpan,
   fanPoses,
-  HOLDER_MAX,
+  FACE_W,
+  FAN_SCALE,
   QUOTE_COLUMN_MAX,
   QUOTE_COLUMN_MIN,
   QUOTE_EDGE,
@@ -91,7 +92,7 @@ export function CoreStage3D({ members, title }: { members: ClubMember[]; title: 
   const openIndex = posts.findIndex(([post]) => post === openPost);
   const open = openIndex >= 0;
   const people = open ? posts[openIndex][1] : [];
-  const largest = Math.max(1, ...posts.map(([, holders]) => holders.length));
+  const smallest = Math.max(1, Math.min(...posts.map(([, holders]) => holders.length)));
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -155,14 +156,19 @@ export function CoreStage3D({ members, title }: { members: ClubMember[]; title: 
     if (!w) return null;
     const spread = 1;
     const fit = Math.min(1, (w - 32) / fanSpan(poses));
-    const openShrink = 0.72;
+    const openShrink = FAN_SCALE.open;
 
-    const columns = largest;
-    const cardWidth = Math.min(HOLDER_MAX, (w - (columns - 1) * DEAL_GAP) / columns);
-    const rows = Math.ceil(largest / columns);
-    const gridHeight = rows * cardWidth * DEAL_RATIO + (rows - 1) * DEAL_GAP + RAISE_ROOM * 2;
-    const gridTop = 340;
-    const height = STAGE_H;
+    // The photo cards are sized by the open posting's head-count: one row,
+    // as wide as that count allows. The stage is as tall as the biggest card
+    // this rank can show (its smallest posting's), so it never jumps between
+    // postings.
+    const faceWidth = (count: number) =>
+      Math.min(FACE_W[count] ?? FACE_W.many, (w - (count - 1) * DEAL_GAP) / count);
+    const columns = Math.max(1, people.length);
+    const cardWidth = faceWidth(columns);
+    const gridHeight = cardWidth * DEAL_RATIO + RAISE_ROOM * 2;
+    const gridTop = 300;
+    const height = Math.max(STAGE_H, gridTop + faceWidth(smallest) * DEAL_RATIO + RAISE_ROOM * 2);
 
     // What the open fan leaves free on each side, for the quote columns.
     const fanHalf = (outerX * spread + CARD_W / 2) * fit * openShrink;
@@ -187,9 +193,9 @@ export function CoreStage3D({ members, title }: { members: ClubMember[]; title: 
       gridHeight,
       height,
       closedY: height / 2 - 10,
-      openY: 126,
+      openY: 112,
     };
-  }, [size.stage, size.w, largest, quotesFit, poses, outerX]);
+  }, [size.stage, size.w, people.length, smallest, quotesFit, poses, outerX]);
 
   const pick = (post: string) => {
     setOpenPost((current) => (current === post ? null : post));
@@ -294,7 +300,7 @@ export function CoreStage3D({ members, title }: { members: ClubMember[]; title: 
               initial={false}
               animate={{
                 y: open ? layout.openY : layout.closedY,
-                scale: layout.fit * (open ? layout.openShrink : 1),
+                scale: layout.fit * (open ? layout.openShrink : FAN_SCALE.rest),
               }}
               transition={{ duration: 0.8, ease: EASE }}
             >

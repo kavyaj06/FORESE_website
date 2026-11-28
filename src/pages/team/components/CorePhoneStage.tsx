@@ -248,7 +248,7 @@ export function CorePhoneStage({ members, title }: { members: ClubMember[]; titl
               activeId={activeMemberId}
               onTap={(id) => setActiveMemberId((now) => (now === id ? null : id))}
               // From the posting card's middle to the first photo's middle.
-              from={{ x: width / 2 - PHONE_ROW.photoW / 2, y: -(PHONE_DECK.height / 2 + 64) }}
+              from={{ x: width / 2, y: -(PHONE_DECK.height / 2 + 64) }}
             />
           )}
         </div>
@@ -400,12 +400,14 @@ function PhoneTimeline({
   onTap: (id: string) => void;
   from: { x: number; y: number };
 }) {
+  // Few people, bigger photos.
+  const photo = people.length <= 2 ? PHONE_ROW.few : PHONE_ROW.many;
   return (
     <div className="mt-md relative">
       <motion.span
         aria-hidden="true"
         className="bg-border-strong absolute top-0 bottom-0 w-px origin-top"
-        style={{ left: PHONE_ROW.photoW / 2 }}
+        style={{ left: photo.photoW / 2 }}
         initial={{ scaleY: 0 }}
         animate={{ scaleY: 1 }}
         transition={{ duration: PHOTO.travel, delay: PHOTO.wait, ease: PHOTO.ease }}
@@ -418,9 +420,10 @@ function PhoneTimeline({
             index={index}
             on={member.id === activeId}
             onTap={() => onTap(member.id)}
+            photo={photo}
             from={{
-              x: from.x,
-              y: from.y - index * (PHONE_ROW.photoH + PHONE_ROW.gap),
+              x: from.x - photo.photoW / 2,
+              y: from.y - index * (photo.photoH + PHONE_ROW.gap),
             }}
           />
         ))}
@@ -434,12 +437,14 @@ function PhoneRow({
   index,
   on,
   onTap,
+  photo,
   from,
 }: {
   member: ClubMember;
   index: number;
   on: boolean;
   onTap: () => void;
+  photo: { photoW: number; photoH: number };
   from: { x: number; y: number };
 }) {
   const delay = AFTER_DEAL + index * STEP;
@@ -476,7 +481,7 @@ function PhoneRow({
           'focus-visible:outline-brand relative shrink-0 overflow-hidden rounded-lg border shadow-md focus-visible:outline-2 focus-visible:outline-offset-2',
           on ? 'border-brand' : 'border-border',
         )}
-        style={{ width: PHONE_ROW.photoW, height: PHONE_ROW.photoH }}
+        style={{ width: photo.photoW, height: photo.photoH }}
         initial={{ x: from.x, y: from.y, rotate: tilt, scale: 0.6, opacity: 0 }}
         animate={{ x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }}
         transition={{

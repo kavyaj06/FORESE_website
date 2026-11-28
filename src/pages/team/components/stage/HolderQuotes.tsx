@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import type { ClubMember } from '@/data/team';
 import { cn } from '@/lib/cn';
-import { dealSlots } from '../CardDeal';
+import { DEAL_RATIO, dealSlots } from '../CardDeal';
 import {
   QUOTE_BOX_GAP,
   QUOTE_BOX_H,
@@ -31,6 +31,8 @@ const PULSE_DURATION = 0.22;
 const PULSE_LENGTH = 0.2;
 /** How far the curve's handles reach out from each end. */
 const HANDLE = 64;
+/** How far a column must clear the photo row to sit beside it. */
+const BESIDE_CLEARANCE = 32;
 
 interface Point {
   x: number;
@@ -104,6 +106,14 @@ export function HolderQuotes({
   const leftCount = (oddSide === 'right' ? Math.floor : Math.ceil)(people.length / 2);
   const space = gridTop - QUOTE_BOX_GAP;
 
+  // Where the photos are, to tell whether a column can sit beside them.
+  const rowLeft = Math.min(...slots.map((slot) => slot.x));
+  const rowRight = Math.max(...slots.map((slot) => slot.x)) + cardWidth;
+  const rowMiddle =
+    gridTop + Math.min(...slots.map((slot) => slot.y)) + (cardWidth * DEAL_RATIO) / 2;
+  const besideLeft = columnX + columnWidth + BESIDE_CLEARANCE <= rowLeft;
+  const besideRight = stageWidth - columnX - columnWidth - BESIDE_CLEARANCE >= rowRight;
+
   // Each box is as tall as its whole quote, so the columns are laid out from
   // the boxes' own heights once they have rendered. They are still invisible
   // then — the first arrives after the deal — so nothing is seen to jump.
@@ -118,7 +128,10 @@ export function HolderQuotes({
   // cards' own bar carries the quotes, as it does on smaller screens.
   const measured = people.every((person) => heights[person.id] !== undefined);
   const tallest = Math.max(
-    ...[people.slice(0, leftCount), people.slice(leftCount)].map(
+    ...[
+      besideLeft ? [] : people.slice(0, leftCount),
+      besideRight ? [] : people.slice(leftCount),
+    ].map(
       (column) =>
         column.reduce((sum, person) => sum + (heights[person.id] ?? 0), 0) +
         Math.max(0, column.length - 1) * QUOTE_BOX_GAP,
@@ -143,9 +156,19 @@ export function HolderQuotes({
           const above = column
             .slice(0, inColumn)
             .reduce((sum, person) => sum + heightOf(person.id) + QUOTE_BOX_GAP, 0);
-          // Centred in the space above the dealt cards; a tall column may
-          // reach a little into the gap under the heading.
-          const top = Math.max(-QUOTE_OVERHANG, (space - used) / 2) + above;
+          // Beside the photos when the column clears their row — a posting
+          // with few people, whose photos sit in a narrow group mid-stage —
+          // centred on the photos' middle. Otherwise centred in the space
+          // above them; a tall column may reach a little above the stage.
+          const beside = left ? besideLeft : besideRight;
+          const top =
+            (beside
+              ? Math.min(
+                  Math.max(-QUOTE_OVERHANG, rowMiddle - used / 2),
+                  gridTop + gridHeight - used,
+                )
+              : Math.max(-QUOTE_OVERHANG, (space - used) / 2)) + above;
+          const slot = slots[index];
 
           return (
             <QuoteLink
@@ -156,7 +179,15 @@ export function HolderQuotes({
               boxWidth={columnWidth}
               height={heightOf(member.id)}
               onMeasure={measure}
-              card={{ x: slots[index].x + cardWidth / 2, y: gridTop + slots[index].y }}
+              card={
+                beside
+                  ? {
+                      x: left ? slot.x : slot.x + cardWidth,
+                      y: gridTop + slot.y + (cardWidth * DEAL_RATIO) / 2,
+                    }
+                  : { x: slot.x + cardWidth / 2, y: gridTop + slot.y }
+              }
+              fromSide={beside}
               left={left}
               delay={AFTER_DEAL + index * STEP}
               on={highlightId === member.id}
@@ -177,13 +208,23 @@ export function HolderQuotes({
  * middle of the stage, as at rest (`inward` is that side: right for the left
  * column).
  */
-function linkPath(card: Point, box: Point, width: number, height: number, inward: 1 | -1) {
+function linkPath(
+  card: Point,
+  box: Point,
+  width: number,
+  height: number,
+  inward: 1 | -1,
+  fromSide: boolean,
+) {
   const side = card.x < box.x ? -1 : card.x > box.x + width ? 1 : inward;
   const end = { x: side === 1 ? box.x + width : box.x, y: box.y + height / 2 };
   const handle = { x: end.x + side * HANDLE, y: end.y };
+  // From the top of the card the line first rises; from its side it first
+  // runs outward, towards the box.
+  const start = fromSide ? { x: card.x - side * HANDLE, y: card.y } : { x: card.x, y: card.y - 70 };
   return {
     end,
-    d: `M${card.x} ${card.y} C${card.x} ${card.y - 70} ${handle.x} ${handle.y} ${end.x} ${end.y}`,
+    d: `M${card.x} ${card.y} C${start.x} ${start.y} ${handle.x} ${handle.y} ${end.x} ${end.y}`,
   };
 }
 
@@ -196,8 +237,10 @@ interface QuoteLinkProps {
   /** The box's rendered height, as last measured. */
   height: number;
   onMeasure: (id: string, height: number) => void;
-  /** The top middle of the person's dealt card. */
+  /** Where the line leaves the person's photo: its top middle, or its outer side. */
   card: Point;
+  /** Whether the line leaves from the photo's side (box beside the photos). */
+  fromSide: boolean;
   left: boolean;
   delay: number;
   on: boolean;
@@ -215,6 +258,7 @@ function QuoteLink({
   height,
   onMeasure,
   card,
+  fromSide,
   left,
   delay,
   on,
@@ -279,7 +323,8 @@ function QuoteLink({
   }, [box.y, height, restY, boxHeight]);
   const link = useTransform<number, ReturnType<typeof linkPath>>(
     [dragX, dragY, restY, boxHeight],
-    ([dx, dy, y, h]) => linkPath(card, { x: box.x + dx, y: y + dy }, boxWidth, h, left ? 1 : -1),
+    ([dx, dy, y, h]) =>
+      linkPath(card, { x: box.x + dx, y: y + dy }, boxWidth, h, left ? 1 : -1, fromSide),
   );
   const d = useTransform(link, (path) => path.d);
   const endX = useTransform(link, (path) => path.end.x);

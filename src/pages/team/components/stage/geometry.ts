@@ -75,8 +75,18 @@ export const CAMERA_TILT = { x: 2.5, y: 4 };
 /** How far apart the cards are in the widest fan, for fitting it to a width. */
 export const FAN_SPAN = 280 * 2 + CARD_W + 80;
 
-/** The holders' cards, dealt onto the floor below the fan. */
-export const HOLDER_MAX = 130;
+/**
+ * How wide the people's photo cards are, by how many hold the open posting:
+ * the fewer the people, the bigger each photo. Capped by what fits one row.
+ */
+export const FACE_W: Record<number, number> & { many: number } = {
+  1: 210,
+  2: 190,
+  3: 175,
+  many: 165,
+};
+/** The posting cards' scale on the stage: a little under full size at rest, small once open. */
+export const FAN_SCALE = { rest: 0.88, open: 0.6 };
 
 /** Stage heights: the fixed box everything above moves inside. */
 export const STAGE_H = 560;
@@ -117,7 +127,7 @@ export const QUOTE_RISE = {
 export const PHONE_DECK = {
   /** How much of each neighbour shows past the current card. */
   peek: 28,
-  height: 216,
+  height: 188,
   /** A neighbour's scale, turn and fade. */
   sideScale: 0.9,
   sideTurn: 18,
@@ -128,4 +138,10 @@ export const PHONE_DECK = {
 };
 
 /** The phone timeline: each person's photo, connector and quote card. */
-export const PHONE_ROW = { photoW: 76, photoH: 102, connector: 28, gap: 16 };
+/** The photo is bigger when a posting has few people. */
+export const PHONE_ROW = {
+  few: { photoW: 104, photoH: 140 },
+  many: { photoW: 88, photoH: 118 },
+  connector: 28,
+  gap: 16,
+};
