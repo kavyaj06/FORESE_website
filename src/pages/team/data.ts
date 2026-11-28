@@ -27,8 +27,8 @@ export const TEAM_GROUP_TABS = [
 export const TEAM_CORE_TABS = [
   { id: 'senior-core', label: 'Senior Core' },
   { id: 'junior-core', label: 'Junior Core' },
-  { id: 'lead', label: 'Leads' },
-  { id: 'senior-executive', label: 'Senior Executives' },
+  // The leads and senior executives, together, grouped by their team.
+  { id: 'operations', label: 'Operations' },
 ] as const;
 
 /**
@@ -68,6 +68,10 @@ export const TEAM_STAGE = {
 /** The membership gallery under the Senior Members and Members tabs. */
 export const TEAM_GALLERY = {
   pick: 'Show {name}',
+  /** Under the tab bar on the Senior Members and Members tabs. */
+  hint: 'Click a portrait to see their card',
+  hintTouch: 'Tap a portrait to see their card',
+  close: 'Close',
   teamsLabel: 'Teams',
   linkedin: '{name} on LinkedIn',
   email: 'Email {name}',

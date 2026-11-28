@@ -53,7 +53,16 @@ const RAISE_ROOM = 16;
  * plain rows instead, which is the site's rule: a different tree rather than
  * the same one moving less.
  */
-export function CoreStage3D({ members, title }: { members: ClubMember[]; title: string }) {
+export function CoreStage3D({
+  members,
+  title,
+  operations = false,
+}: {
+  members: ClubMember[];
+  title: string;
+  /** The Operations tab: postings are teams, and each person gets a role card. */
+  operations?: boolean;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, stage: 0 });
@@ -84,7 +93,7 @@ export function CoreStage3D({ members, title }: { members: ClubMember[]; title: 
 
   // The postings in roster order, which `byRoleThenName` has already put
   // President first.
-  const posts = useMemo(() => postsOf(members), [members]);
+  const posts = useMemo(() => postsOf(members, operations), [members, operations]);
 
   const poses = useMemo(() => fanPoses(posts.length), [posts.length]);
   const outerX = Math.max(1, ...poses.map((pose) => Math.abs(pose.x)));
@@ -195,7 +204,7 @@ export function CoreStage3D({ members, title }: { members: ClubMember[]; title: 
       closedY: height / 2 - 10,
       openY: 112,
     };
-  }, [size.stage, size.w, people.length, smallest, quotesFit, poses, outerX]);
+  }, [size.stage, size.w, people.length, smallest, quotesFit, poses, outerX, operations]);
 
   const pick = (post: string) => {
     setOpenPost((current) => (current === post ? null : post));
@@ -291,6 +300,7 @@ export function CoreStage3D({ members, title }: { members: ClubMember[]; title: 
               columns={layout.columns}
               columnWidth={layout.quoteWidth}
               columnX={layout.quoteX}
+              showRole={operations}
             />
           )}
           {layout && (
@@ -350,7 +360,7 @@ export function CoreStage3D({ members, title }: { members: ClubMember[]; title: 
                 cards={people.map((member) =>
                   layout.quotes
                     ? { ...memberDealCard(member), reveal: undefined }
-                    : memberDealCard(member),
+                    : memberDealCard(member, operations),
                 )}
                 activeId={highlight}
                 onPick={(card) => setActiveMemberId(card.id)}

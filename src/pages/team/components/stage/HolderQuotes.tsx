@@ -10,6 +10,7 @@ import {
   QUOTE_OVERHANG,
   QUOTE_PERSPECTIVE,
   QUOTE_RISE,
+  ROLE_CARD,
 } from './geometry';
 import { PersonQuote } from './PersonQuote';
 
@@ -29,6 +30,9 @@ const STEP = 0.25;
 /** The light's run from the card to the quote, and its length along the line. */
 const PULSE_DURATION = 0.22;
 const PULSE_LENGTH = 0.2;
+/** After the quote box arrives: its role card's connector draws, then the card appears. */
+const ROLE_DRAW = 0.45;
+const ROLE_AFTER = 0.3 + ROLE_DRAW;
 /** How far the curve's handles reach out from each end. */
 const HANDLE = 64;
 /** How far a column must clear the photo row to sit beside it. */
@@ -58,6 +62,8 @@ interface HolderQuotesProps {
   columns: number;
   /** How wide each side column of quotes is. */
   columnWidth: number;
+  /** Operations: a role card beside each quote, on its outer side. */
+  showRole?: boolean;
   /** The left column's x, from the stage's left edge (negative: out in the margin). The right column mirrors it. */
   columnX: number;
 }
@@ -96,7 +102,11 @@ export function HolderQuotes({
   columns,
   columnWidth,
   columnX,
+  showRole = false,
 }: HolderQuotesProps) {
+  // Operations: the quotes stay above the photos, so each person's two
+  // lines are apart — the quote's from the top of the photo, the role card's
+  // from its side.
   const slots = dealSlots(people.length, columns, cardWidth, stageWidth, gridHeight);
 
   // The left column takes the first half of the row, the right the rest, so
@@ -111,8 +121,9 @@ export function HolderQuotes({
   const rowRight = Math.max(...slots.map((slot) => slot.x)) + cardWidth;
   const rowMiddle =
     gridTop + Math.min(...slots.map((slot) => slot.y)) + (cardWidth * DEAL_RATIO) / 2;
-  const besideLeft = columnX + columnWidth + BESIDE_CLEARANCE <= rowLeft;
-  const besideRight = stageWidth - columnX - columnWidth - BESIDE_CLEARANCE >= rowRight;
+  const besideLeft = !showRole && columnX + columnWidth + BESIDE_CLEARANCE <= rowLeft;
+  const besideRight =
+    !showRole && stageWidth - columnX - columnWidth - BESIDE_CLEARANCE >= rowRight;
 
   // Each box is as tall as its whole quote, so the columns are laid out from
   // the boxes' own heights once they have rendered. They are still invisible
@@ -175,19 +186,31 @@ export function HolderQuotes({
               key={member.id}
               member={member}
               bounds={bounds}
-              box={{ x: left ? columnX : stageWidth - columnX - columnWidth, y: top }}
+              box={{
+                x: left ? columnX : stageWidth - columnX - columnWidth,
+                y: top,
+              }}
               boxWidth={columnWidth}
+              role={
+                showRole && member.role
+                  ? {
+                      text: member.role,
+                      from: {
+                        x: left ? slot.x : slot.x + cardWidth,
+                        y: gridTop + slot.y + (cardWidth * DEAL_RATIO) / 2,
+                      },
+                      at: {
+                        x: left ? rowLeft - ROLE_CARD.gap : rowRight + ROLE_CARD.gap,
+                        y: gridTop + slot.y + (cardWidth * DEAL_RATIO) / 2,
+                      },
+                    }
+                  : undefined
+              }
               height={heightOf(member.id)}
               onMeasure={measure}
-              card={
-                beside
-                  ? {
-                      x: left ? slot.x : slot.x + cardWidth,
-                      y: gridTop + slot.y + (cardWidth * DEAL_RATIO) / 2,
-                    }
-                  : { x: slot.x + cardWidth / 2, y: gridTop + slot.y }
-              }
-              fromSide={beside}
+              // Every quote line starts from the top centre of the photo.
+              card={{ x: slot.x + cardWidth / 2, y: gridTop + slot.y }}
+              fromSide={false}
               left={left}
               delay={AFTER_DEAL + index * STEP}
               on={highlightId === member.id}
@@ -234,6 +257,12 @@ interface QuoteLinkProps {
   /** The box's resting top-left, before any drag. */
   box: Point;
   boxWidth: number;
+  /**
+   * Operations: the person's role on a card beside the photos, with its own
+   * line from the middle of the photo's side (`from`) to the card's near edge
+   * (`at`).
+   */
+  role?: { text: string; from: Point; at: Point };
   /** The box's rendered height, as last measured. */
   height: number;
   onMeasure: (id: string, height: number) => void;
@@ -255,6 +284,7 @@ function QuoteLink({
   bounds,
   box,
   boxWidth,
+  role,
   height,
   onMeasure,
   card,
@@ -289,10 +319,15 @@ function QuoteLink({
   // change answers at once — a hover must not wait for the deal again.
   const [entered, setEntered] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setEntered(true), (delay + LINE_DRAW + 0.6) * 1000);
+    const timer = setTimeout(
+      () => setEntered(true),
+      (delay + LINE_DRAW + (role ? ROLE_AFTER + 0.5 : 0.6)) * 1000,
+    );
     return () => clearTimeout(timer);
-  }, [delay]);
+  }, [delay, role]);
   const wait = (seconds: number) => (entered ? 0 : seconds);
+  /** The role line starts once the quote box has arrived. */
+  const roleStart = delay + LINE_DRAW + 0.3;
 
   useEffect(() => {
     const el = boxRef.current;
@@ -395,7 +430,75 @@ function QuoteLink({
             transition={{ duration: 0.3, delay: lit ? 0 : delay + LINE_DRAW, ease: EASE }}
           />
         </motion.g>
+
+        {/* Operations: the second line, from the middle of the photo's side
+            out to the role card, drawn once the quote has arrived. */}
+        {role && (
+          <motion.g
+            initial={false}
+            animate={{ opacity: dim ? 0.35 : 1 }}
+            transition={{ duration: 0.3 }}
+          >
+            <motion.path
+              d={`M${role.from.x} ${role.from.y} L${role.at.x} ${role.at.y}`}
+              fill="none"
+              className={cn(
+                'transition-colors duration-300',
+                lit ? 'stroke-brand' : 'stroke-stage-line',
+              )}
+              strokeWidth={lit ? 2 : 1.2}
+              strokeLinecap="round"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: ROLE_DRAW, delay: wait(roleStart), ease: LINE_EASE }}
+            />
+            {[role.from, role.at].map((point, index) => (
+              <motion.circle
+                key={index}
+                cx={point.x}
+                cy={point.y}
+                r={3.5}
+                className="fill-brand"
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                transition={{
+                  duration: 0.3,
+                  delay: wait(index ? roleStart + ROLE_DRAW : roleStart),
+                  ease: EASE,
+                }}
+              />
+            ))}
+          </motion.g>
+        )}
       </svg>
+
+      {role && (
+        <motion.div
+          className={cn(
+            'px-md py-sm shadow-stage-tile pointer-events-none absolute z-10 flex min-h-14 -translate-y-1/2 flex-col justify-center rounded-xl border text-white transition-colors duration-300',
+            'from-stage-card-top via-stage-card-mid to-stage-card-bottom bg-gradient-to-b',
+            lit ? 'border-brand' : 'border-stage-card-border',
+          )}
+          style={{
+            top: role.at.y,
+            left: left ? role.at.x - ROLE_CARD.width : role.at.x,
+            width: ROLE_CARD.width,
+          }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: dim ? 0.4 : 1 }}
+          transition={
+            entered
+              ? { duration: 0.25 }
+              : { duration: 0.4, delay: roleStart + ROLE_DRAW, ease: EASE }
+          }
+        >
+          <span className="text-body gap-sm flex items-center leading-tight font-semibold">
+            <span aria-hidden="true" className="bg-brand size-1.5 shrink-0 rounded-full" />
+            {role.text}
+          </span>
+        </motion.div>
+      )}
 
       <motion.div
         ref={boxRef}

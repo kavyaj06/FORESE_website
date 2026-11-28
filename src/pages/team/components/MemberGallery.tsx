@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { EASE_OUT_BRAND } from '@/components/motion/variants';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/lib/cn';
 import type { ClubMember } from '@/data/team';
 import type { TeamId } from '@/data/teamIds';
 import { CLUB_TEAMS } from '@/data/teams';
 import { TEAM_GALLERY } from '../data';
-import { SocialIcon } from '@/components/ui/SocialIcon';
+import { FeaturedMember } from './FeaturedMember';
 import { MemberPortrait } from './MemberPortrait';
-import { SocialPill } from './SocialPill';
+import { MemberSheet } from './MemberSheet';
 
 /**
  * The membership as a gallery: a grid of portraits, and one of them large.
@@ -28,11 +29,19 @@ import { SocialPill } from './SocialPill';
  * the portrait beside whatever part of the grid is on screen, and still lets
  * it scroll away with the section rather than hanging over the footer.
  *
- * **The grid dims only while you are in it.** Move the mouse across it, or
- * tab through it, and everyone but the face you are on falls back; leave it
- * and they all come back, while the large portrait keeps showing the last
- * person you were on. A tap on a phone features somebody without dimming
- * anyone, because a finger has no "leaving" to undo a dim with.
+ * **A click picks; hovering does not.** The club asked for the large
+ * portrait to change only when somebody is clicked. On a laptop the pick
+ * dims everyone else while the pointer stays on the grid; leave it and they
+ * all come back, the portrait still showing the pick.
+ *
+ * **Laid out per device.** Two columns on a phone, three on a tablet and
+ * four beside the panel on a laptop or larger, so a portrait is never a
+ * thumbnail. Below laptop width there is no side
+ * panel: a tap opens the person in a sheet from the bottom of the screen
+ * (`MemberSheet`), wherever on the long grid the reader is, and the teams
+ * become a row of chips above the grid.
+ *
+ * **Every portrait carries its name** on a dark strip across its foot.
  *
  * **The portraits arrive as they scroll into view**, every time they do,
  * scrolling down or back up, sweeping across a row rather than down the
@@ -61,17 +70,17 @@ export function MemberGallery({
   showTeams?: boolean;
 }) {
   const prefersReducedMotion = usePrefersReducedMotion();
+  /** Laptops and up have the side panel; smaller screens open a sheet. */
+  const panel = useMediaQuery('(min-width: 64rem)');
   const [pickedId, setPickedId] = useState<string | null>(null);
+  /** Below laptop width: whose sheet is open, if anyone's. */
+  const [sheetId, setSheetId] = useState<string | null>(null);
+  const closeSheet = useCallback(() => setSheetId(null), []);
   const [activeTeam, setActiveTeam] = useState<TeamId | null>(null);
   /**
-   * Whether the reader is in the grid right now: a mouse over it, or keyboard
-   * focus inside it.
-   *
-   * Separate from `pickedId` on purpose. The two used to be one thing, so the
-   * first hover set a pick that nothing ever cleared, and the whole wall sat
-   * dimmed for good after a single pass of the cursor. Now the pick outlives
-   * the hover — the panel keeps showing the last face you were on — but the
-   * dimming only lasts as long as you are actually over the grid.
+   * Whether the pick is dimming the grid: from a click until the pointer or
+   * keyboard focus leaves the grid. Separate from `pickedId`, so the panel
+   * keeps the pick after the dim lifts.
    */
   const [inGrid, setInGrid] = useState(false);
 
@@ -79,6 +88,7 @@ export function MemberGallery({
   // describe a group that is no longer on screen.
   useEffect(() => {
     setPickedId(null);
+    setSheetId(null);
     setActiveTeam(null);
     setInGrid(false);
   }, [members]);
@@ -106,141 +116,128 @@ export function MemberGallery({
   const isDimmed = (member: ClubMember) =>
     activeTeam !== null
       ? member.team !== activeTeam
-      : !prefersReducedMotion && inGrid && member.id !== featured?.id;
+      : panel && !prefersReducedMotion && inGrid && member.id !== featured?.id;
 
   if (!featured) return null;
 
+  const chooseTeam = (id: TeamId) => {
+    setActiveTeam((current) => (current === id ? null : id));
+    setPickedId(null);
+  };
+
+  const sheetMember = sheetId ? (members.find((member) => member.id === sheetId) ?? null) : null;
+
   return (
-    <div className="gap-xl desktop:gap-2xl desktop:grid-cols-[1fr_20rem] wide:desktop:grid-cols-[1fr_24rem] grid grid-cols-1">
-      {/* The panel comes first in the source so a phone, which stacks, meets
-          the person before the wall of faces. At desktop the grid is pulled
-          back into the first column, so reading order and visual order agree
-          at both widths without duplicating the markup. */}
-      <div className="desktop:order-2">
-        <div className="desktop:sticky desktop:top-28 gap-lg flex flex-col">
-          <motion.figure
-            // Keyed on the person, so a new portrait arrives rather than one
-            // face cross-dissolving into another.
-            key={featured.id}
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
-            className="bg-surface-inverse relative overflow-hidden rounded-lg"
-          >
-            <div className="aspect-[3/4] w-full">
-              <MemberPortrait member={featured} />
-            </div>
+    <div className="gap-xl desktop:gap-2xl desktop:grid-cols-[1fr_20rem] wide:grid-cols-[1fr_24rem] grid grid-cols-1">
+      {panel ? (
+        <div className="desktop:order-2">
+          <div className="desktop:sticky desktop:top-28 gap-lg flex flex-col">
+            <FeaturedMember
+              key={featured.id}
+              member={featured}
+              reducedMotion={prefersReducedMotion}
+            />
 
-            {/* The same frosted bar the core cards raise on hover: name, their
-                one-liner, and their links, on a thin strip of white glass over
-                the foot of the photograph rather than a dark wash across it.
-                It rises in each time the person changes, because the figure is
-                keyed on them. */}
-            <motion.figcaption
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.1, ease: EASE_OUT_BRAND }}
-              className="inset-x-sm bottom-sm gap-sm p-sm absolute flex items-start rounded-md border border-white/60 bg-white/75 shadow-md backdrop-blur-md"
-            >
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="text-body text-text leading-tight font-semibold">{featured.name}</p>
-                {featured.quote && (
-                  <p className="text-small text-text-muted line-clamp-3 leading-snug italic">
-                    “{featured.quote}”
-                  </p>
-                )}
-              </div>
+            {showTeams && (
+              <nav aria-label={TEAM_GALLERY.teamsLabel}>
+                <p className="text-eyebrow text-text-subtle mb-xs uppercase">
+                  {TEAM_GALLERY.teamsLabel}
+                </p>
+                <ul className="divide-border border-border flex flex-col divide-y border-y">
+                  {teams.map((team) => {
+                    const active = team.id === activeTeam;
+                    const empty = team.count === 0;
 
-              {/* A link is drawn only for a field the roster has. The address
-                  is behind `mailto:` rather than printed: text on the page is
-                  the first thing a scraper reads. */}
-              {(featured.linkedin || featured.email) && (
-                <ul className="gap-xs flex shrink-0">
-                  {featured.linkedin && (
-                    <SocialPill
-                      href={featured.linkedin}
-                      label={TEAM_GALLERY.linkedin.replace('{name}', featured.name)}
-                    >
-                      <SocialIcon name="linkedin" size={15} />
-                    </SocialPill>
-                  )}
-                  {featured.email && (
-                    <SocialPill
-                      href={`mailto:${featured.email}`}
-                      label={TEAM_GALLERY.email.replace('{name}', featured.name)}
-                    >
-                      <SocialIcon name="mail" size={15} />
-                    </SocialPill>
-                  )}
+                    return (
+                      <li key={team.id}>
+                        <button
+                          type="button"
+                          aria-pressed={active}
+                          // Disabled rather than hidden when nobody is in it. A
+                          // team with no members dimmed every face on the page,
+                          // which read as the gallery breaking rather than as an
+                          // empty team — and leaving it in the list keeps the
+                          // five teams the club has visible either way.
+                          disabled={empty}
+                          onClick={() => chooseTeam(team.id)}
+                          className={cn(
+                            'text-body py-sm flex w-full items-center justify-between text-left',
+                            'duration-fast ease-out-brand transition-colors',
+                            active
+                              ? 'text-accent font-semibold'
+                              : 'text-text hover:text-accent disabled:text-text-subtle',
+                            empty && 'cursor-not-allowed',
+                          )}
+                        >
+                          <span className="gap-sm flex items-center">
+                            {/* The mark beside the team that is on. Drawn on every
+                              row and scaled away on the rest, so turning a team
+                              on costs a transform rather than a reflow. */}
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'bg-accent duration-base ease-out-brand size-1.5 rounded-full transition-transform',
+                                active ? 'scale-100' : 'scale-0',
+                              )}
+                            />
+                            {team.name}
+                          </span>
+                          <span className="text-small text-text-subtle tabular-nums">
+                            {team.count}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
-              )}
-            </motion.figcaption>
-          </motion.figure>
-
-          {showTeams && (
-            <nav aria-label={TEAM_GALLERY.teamsLabel}>
-              <p className="text-eyebrow text-text-subtle mb-xs uppercase">
-                {TEAM_GALLERY.teamsLabel}
-              </p>
-              <ul className="divide-border border-border flex flex-col divide-y border-y">
-                {teams.map((team) => {
-                  const active = team.id === activeTeam;
-                  const empty = team.count === 0;
-
-                  return (
-                    <li key={team.id}>
-                      <button
-                        type="button"
-                        aria-pressed={active}
-                        // Disabled rather than hidden when nobody is in it. A
-                        // team with no members dimmed every face on the page,
-                        // which read as the gallery breaking rather than as an
-                        // empty team — and leaving it in the list keeps the
-                        // five teams the club has visible either way.
-                        disabled={empty}
-                        onClick={() => {
-                          setActiveTeam((current) => (current === team.id ? null : team.id));
-                          setPickedId(null);
-                        }}
-                        className={cn(
-                          'text-body py-sm flex w-full items-center justify-between text-left',
-                          'duration-fast ease-out-brand transition-colors',
-                          active
-                            ? 'text-accent font-semibold'
-                            : 'text-text hover:text-accent disabled:text-text-subtle',
-                          empty && 'cursor-not-allowed',
-                        )}
-                      >
-                        <span className="gap-sm flex items-center">
-                          {/* The mark beside the team that is on. Drawn on every
-                            row and scaled away on the rest, so turning a team
-                            on costs a transform rather than a reflow. */}
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              'bg-accent duration-base ease-out-brand size-1.5 rounded-full transition-transform',
-                              active ? 'scale-100' : 'scale-0',
-                            )}
-                          />
-                          {team.name}
-                        </span>
-                        <span className="text-small text-text-subtle tabular-nums">
-                          {team.count}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          )}
+              </nav>
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        showTeams && (
+          // Below laptop width the teams are a row of chips above the grid,
+          // scrolling sideways when they do not fit.
+          <nav
+            aria-label={TEAM_GALLERY.teamsLabel}
+            className="-mx-md px-md scrollbar-none overflow-x-auto"
+          >
+            <ul className="gap-xs flex w-max">
+              {teams.map((team) => {
+                const active = team.id === activeTeam;
+                return (
+                  <li key={team.id}>
+                    <button
+                      type="button"
+                      aria-pressed={active}
+                      disabled={team.count === 0}
+                      onClick={() => chooseTeam(team.id)}
+                      className={cn(
+                        'rounded-pill text-small gap-xs flex h-9 items-center border px-3 whitespace-nowrap transition-colors',
+                        active
+                          ? 'bg-accent text-accent-fg border-accent'
+                          : 'border-border text-text disabled:text-text-subtle',
+                      )}
+                    >
+                      {team.name}
+                      <span
+                        className={cn('tabular-nums', active ? 'opacity-80' : 'text-text-subtle')}
+                      >
+                        {team.count}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )
+      )}
 
       <ul
-        className="gap-md tablet:grid-cols-4 desktop:grid-cols-5 desktop:order-1 grid grid-cols-3"
+        className="gap-sm tablet:gap-md tablet:grid-cols-3 desktop:grid-cols-4 desktop:order-1 grid grid-cols-2"
         // Leaving the grid, by mouse or by tabbing out of it, lifts the
-        // dimming. The featured portrait stays where it was.
+        // dimming a click set. The featured portrait stays where it was.
         onPointerLeave={() => setInGrid(false)}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInGrid(false);
@@ -255,36 +252,48 @@ export function MemberGallery({
               type="button"
               aria-pressed={isPicked}
               aria-label={TEAM_GALLERY.pick.replace('{name}', member.name)}
-              // A tap features the person and dims nothing. Touch has no
-              // "leaving" to undo a dim with, so a dim set by a finger would
-              // be the same stuck wall this was rewritten to stop.
-              onClick={() => setPickedId(member.id)}
-              // A mouse, specifically, picks on the way past — that is what
-              // makes it a gallery the panel follows across rather than a
-              // list of buttons. Pointer events rather than mouse events
-              // because a phone fires an emulated mouseenter on every tap.
-              onPointerEnter={(event) => {
-                if (event.pointerType !== 'mouse') return;
+              // A click (or Enter) picks. On a laptop the side panel follows
+              // and the rest of the grid steps back until the pointer leaves
+              // it; on a phone or tablet the person opens in a sheet. A tap
+              // dims nothing: touch has no "leaving" to lift a dim with.
+              onClick={(event) => {
                 setPickedId(member.id);
-                setInGrid(true);
-              }}
-              // Keyboard focus does the same, but only real keyboard focus:
-              // a click also focuses the button, and that should not count.
-              onFocus={(event) => {
-                if (!event.currentTarget.matches(':focus-visible')) return;
-                setPickedId(member.id);
-                setInGrid(true);
+                if (!panel) setSheetId(member.id);
+                else if (
+                  event.nativeEvent instanceof PointerEvent
+                    ? event.nativeEvent.pointerType !== 'touch'
+                    : true
+                )
+                  setInGrid(true);
               }}
               className={cn(
-                'bg-surface-inverse block w-full overflow-hidden rounded-md',
+                'group bg-surface-inverse relative block w-full cursor-pointer overflow-hidden rounded-md',
+                'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
+                isPicked && panel && 'ring-brand ring-offset-bg ring-2 ring-offset-2',
                 !prefersReducedMotion && 'ease-out-brand transition-opacity duration-300',
                 // A team's outsiders sit lower than a hover's: the team is the
                 // reader's own choice and should read as decided.
                 dimmed && (activeTeam ? 'opacity-20' : 'opacity-25'),
               )}
             >
-              <span className="block aspect-[3/4] w-full">
+              <span
+                className={cn(
+                  'block aspect-[3/4] w-full',
+                  !prefersReducedMotion &&
+                    'ease-out-brand transition-transform duration-300 group-hover:scale-[1.03]',
+                )}
+              >
                 <MemberPortrait member={member} />
+              </span>
+              {/* The name, on a dark strip across the foot of the photo. The
+                  button's label already says it, so this is for the eye. */}
+              <span
+                aria-hidden="true"
+                className="px-xs tablet:px-sm pt-md pb-xs tablet:pb-sm absolute inset-x-0 bottom-0 flex bg-gradient-to-t from-black/80 via-black/70 via-60% to-transparent text-left"
+              >
+                <span className="text-caption line-clamp-2 leading-tight font-semibold text-white">
+                  {member.name}
+                </span>
               </span>
             </button>
           );
@@ -325,6 +334,14 @@ export function MemberGallery({
           );
         })}
       </ul>
+
+      {!panel && (
+        <MemberSheet
+          member={sheetMember}
+          onClose={closeSheet}
+          reducedMotion={prefersReducedMotion}
+        />
+      )}
     </div>
   );
 }

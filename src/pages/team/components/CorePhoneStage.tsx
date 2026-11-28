@@ -46,12 +46,21 @@ const PULSE = 0.22;
  * and goes back into the deck when it leaves. Reduced motion never mounts
  * this; `TeamBrowser` renders plain rows.
  */
-export function CorePhoneStage({ members, title }: { members: ClubMember[]; title: string }) {
+export function CorePhoneStage({
+  members,
+  title,
+  operations = false,
+}: {
+  members: ClubMember[];
+  title: string;
+  /** The Operations tab: postings are teams, and each person gets a role card. */
+  operations?: boolean;
+}) {
   const stageRef = useRef<HTMLDivElement>(null);
   const deckRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
-  const posts = useMemo(() => postsOf(members), [members]);
+  const posts = useMemo(() => postsOf(members, operations), [members, operations]);
   const [current, setCurrent] = useState(0);
   const [openPost, setOpenPost] = useState<string | null>(null);
   const [activeMemberId, setActiveMemberId] = useState<string | null>(null);
@@ -243,6 +252,7 @@ export function CorePhoneStage({ members, title }: { members: ClubMember[]; titl
 
           {open && width > 0 && (
             <PhoneTimeline
+              showRole={operations}
               key={`${openPost}-${playKey}`}
               people={people}
               activeId={activeMemberId}
@@ -391,11 +401,13 @@ function PhonePostingCard({
  */
 function PhoneTimeline({
   people,
+  showRole,
   activeId,
   onTap,
   from,
 }: {
   people: ClubMember[];
+  showRole: boolean;
   activeId: string | null;
   onTap: (id: string) => void;
   from: { x: number; y: number };
@@ -415,6 +427,7 @@ function PhoneTimeline({
       <ul className="relative flex flex-col" style={{ gap: PHONE_ROW.gap }}>
         {people.map((member, index) => (
           <PhoneRow
+            role={showRole ? member.role : undefined}
             key={member.id}
             member={member}
             index={index}
@@ -434,6 +447,7 @@ function PhoneTimeline({
 
 function PhoneRow({
   member,
+  role,
   index,
   on,
   onTap,
@@ -441,6 +455,7 @@ function PhoneRow({
   from,
 }: {
   member: ClubMember;
+  role?: string;
   index: number;
   on: boolean;
   onTap: () => void;
@@ -464,9 +479,9 @@ function PhoneRow({
   // Entrance delays are for the entrance; a tap afterwards answers at once.
   const [entered, setEntered] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setEntered(true), (arrive + 0.5) * 1000);
+    const timer = setTimeout(() => setEntered(true), (arrive + (role ? 1.1 : 0.5)) * 1000);
     return () => clearTimeout(timer);
-  }, [arrive]);
+  }, [arrive, role]);
 
   const tilt = ((index % 3) - 1) * 4;
 
@@ -523,25 +538,55 @@ function PhoneRow({
         />
       </span>
 
-      <motion.div
-        onClick={onTap}
-        className={cn(
-          'gap-sm p-sm flex min-w-0 flex-1 items-start rounded-xl border bg-white transition-[border-color,box-shadow] duration-300',
-          lit ? 'border-brand shadow-stage-quote-lit' : 'border-border shadow-stage-tile',
+      <div className="flex min-w-0 flex-1 flex-col">
+        <motion.div
+          onClick={onTap}
+          className={cn(
+            'gap-sm p-sm flex min-w-0 items-start rounded-xl border bg-white transition-[border-color,box-shadow] duration-300',
+            lit ? 'border-brand shadow-stage-quote-lit' : 'border-border shadow-stage-tile',
+          )}
+          initial={{ opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0, y: lit ? QUOTE_RISE.y / 2 : 0, scale: lit ? 1.02 : 1 }}
+          transition={
+            entered
+              ? QUOTE_RISE.spring
+              : {
+                  opacity: { duration: 0.3, delay: arrive },
+                  x: { duration: 0.45, delay: arrive, ease: EASE },
+                }
+          }
+        >
+          <PersonQuote member={member} portrait={false} />
+        </motion.div>
+
+        {/* Operations: the person's role on a small dark card under the
+          quote, joined to it by a short line that draws once the quote is in. */}
+        {role && (
+          <div className="pl-md flex flex-col items-start">
+            <span aria-hidden="true" className="relative h-3 w-px">
+              <motion.span
+                className={cn('absolute inset-0 origin-top', lit ? 'bg-brand' : 'bg-stage-line')}
+                initial={{ scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={{ duration: 0.3, delay: entered ? 0 : arrive + 0.3, ease: EASE }}
+              />
+            </span>
+            <motion.span
+              className={cn(
+                'px-md gap-sm py-xs inline-flex items-center rounded-xl border text-white transition-colors duration-300',
+                'from-stage-card-top via-stage-card-mid to-stage-card-bottom bg-gradient-to-b',
+                lit ? 'border-brand' : 'border-stage-card-border',
+              )}
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: entered ? 0 : arrive + 0.6, ease: EASE }}
+            >
+              <span aria-hidden="true" className="bg-brand size-1 rounded-full" />
+              <span className="text-small font-semibold">{role}</span>
+            </motion.span>
+          </div>
         )}
-        initial={{ opacity: 0, x: -12 }}
-        animate={{ opacity: 1, x: 0, y: lit ? QUOTE_RISE.y / 2 : 0, scale: lit ? 1.02 : 1 }}
-        transition={
-          entered
-            ? QUOTE_RISE.spring
-            : {
-                opacity: { duration: 0.3, delay: arrive },
-                x: { duration: 0.45, delay: arrive, ease: EASE },
-              }
-        }
-      >
-        <PersonQuote member={member} portrait={false} />
-      </motion.div>
+      </div>
     </li>
   );
 }

@@ -99,6 +99,11 @@ export const QUOTE_COLUMN_MAX = 340;
 /** The quote columns keep this far from the window's edge, and from the fan. */
 export const QUOTE_EDGE = 32;
 export const QUOTE_FAN_GAP = 32;
+/**
+ * Operations' role card: beside the photos, level with their middle, joined
+ * to the person's photo by a line from its side, `gap` long.
+ */
+export const ROLE_CARD = { width: 176, gap: 48 };
 /** Below this the boxes would crowd the fan, and the dealt cards' own bar carries the quotes. */
 export const QUOTE_COLUMN_MIN = 200;
 

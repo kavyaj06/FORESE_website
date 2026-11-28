@@ -119,7 +119,7 @@ export function CoreFan({ members }: { members: ClubMember[] }) {
     ),
   }));
 
-  const memberCards = people.map(memberDealCard);
+  const memberCards = people.map((member) => memberDealCard(member));
 
   /**
    * Nobody is raised until somebody is picked.

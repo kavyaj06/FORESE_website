@@ -13,10 +13,14 @@ import { CorePhoneStage } from '../components/CorePhoneStage';
 import { CoreStage3D } from '../components/CoreStage3D';
 import { MemberGallery } from '../components/MemberGallery';
 import { MemberCard } from '../components/MemberCard';
-import { TEAM_CORE_TABS, TEAM_GROUP_TABS } from '../data';
+import { TEAM_CORE_TABS, TEAM_GALLERY, TEAM_GROUP_TABS } from '../data';
 
 type Group = 'core' | 'senior-member' | 'member';
-type CoreRank = Extract<MemberRank, 'senior-core' | 'junior-core' | 'lead' | 'senior-executive'>;
+/**
+ * The core tabs. Operations is the leads and the senior executives together,
+ * grouped by team on the stage; their ranks stay apart in the data.
+ */
+type CoreRank = 'senior-core' | 'junior-core' | 'operations';
 
 /**
  * The whole roster behind two rows of tabs.
@@ -46,6 +50,8 @@ type CoreRank = Extract<MemberRank, 'senior-core' | 'junior-core' | 'lead' | 'se
 export function TeamBrowser() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const phone = useMediaQuery('(max-width: 767px)');
+  // The galleries pick by click on a laptop and by tap below one.
+  const laptop = useMediaQuery('(min-width: 64rem)');
   const [group, setGroup] = useState<Group>('core');
   const [coreRank, setCoreRank] = useState<CoreRank>('senior-core');
 
@@ -86,12 +92,18 @@ export function TeamBrowser() {
         : (byRank[tab.id]?.length ?? 0),
   }));
 
+  const coreMembers = (rank: CoreRank) =>
+    rank === 'operations'
+      ? // Each team's lead before its senior executive.
+        [...(byRank.lead ?? []), ...(byRank['senior-executive'] ?? [])]
+      : (byRank[rank] ?? []);
+
   const coreTabs = TEAM_CORE_TABS.map((tab) => ({
     ...tab,
-    count: byRank[tab.id]?.length ?? 0,
+    count: coreMembers(tab.id).length,
   }));
 
-  const inGroup = group === 'core' ? (byRank[coreRank] ?? []) : (byRank[group] ?? []);
+  const inGroup = group === 'core' ? coreMembers(coreRank) : (byRank[group] ?? []);
 
   // Every member stays on screen. Narrowing to a working team happens inside
   // `MemberGallery`, which dims the people outside it rather than removing
@@ -141,6 +153,15 @@ export function TeamBrowser() {
                 ariaLabel="Which core rank to show"
               />
             )}
+
+            {/* The galleries' hint, like the core stage's: the portraits are
+                buttons, which a wall of photos does not announce. */}
+            {group !== 'core' && (
+              <p className="text-small text-text-muted gap-xs flex items-center">
+                <span aria-hidden="true" className="bg-brand size-1.5 rounded-full" />
+                {laptop ? TEAM_GALLERY.hint : TEAM_GALLERY.hintTouch}
+              </p>
+            )}
           </Reveal>
         </Container>
       </div>
@@ -153,9 +174,19 @@ export function TeamBrowser() {
         // Phones get their own stage: a swiped deck and a timeline, since
         // the fan and its side quotes do not fit. See `CorePhoneStage`.
         phone ? (
-          <CorePhoneStage key={`${group}-${coreRank}`} members={visible} title={stageTitle} />
+          <CorePhoneStage
+            key={`${group}-${coreRank}`}
+            members={visible}
+            title={stageTitle}
+            operations={coreRank === 'operations'}
+          />
         ) : (
-          <CoreStage3D key={`${group}-${coreRank}`} members={visible} title={stageTitle} />
+          <CoreStage3D
+            key={`${group}-${coreRank}`}
+            members={visible}
+            title={stageTitle}
+            operations={coreRank === 'operations'}
+          />
         )
       ) : (
         <Container className="pt-2xl pb-section">

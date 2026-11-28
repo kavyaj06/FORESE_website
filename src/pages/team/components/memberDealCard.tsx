@@ -13,7 +13,7 @@ import { SocialPill } from './SocialPill';
  * Shared by every place a posting's people are dealt out, so the senior core's
  * 3D stage and the other core ranks hand out the same card.
  */
-export function memberDealCard(member: ClubMember): FanCard {
+export function memberDealCard(member: ClubMember, showRole = false): FanCard {
   return {
     id: member.id,
     label: [member.name, member.role].filter(Boolean).join(', '),
@@ -30,6 +30,11 @@ export function memberDealCard(member: ClubMember): FanCard {
               printed twice. */}
         <span className="p-sm pt-lg duration-base ease-out-brand absolute inset-x-0 bottom-0 flex flex-col bg-gradient-to-t from-black/85 via-black/65 via-55% to-transparent text-left transition-opacity group-data-[revealed]:opacity-0">
           <span className="text-caption leading-tight font-semibold">{member.name}</span>
+          {/* Operations without its side cards: the role goes under the name,
+              since the posting card only names the team. */}
+          {showRole && member.role && (
+            <span className="text-eyebrow leading-tight text-white/75">{member.role}</span>
+          )}
         </span>
       </span>
     ),
