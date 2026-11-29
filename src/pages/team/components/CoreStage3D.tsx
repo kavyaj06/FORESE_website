@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, useInView, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
 import { Container } from '@/components/layout/Container';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -33,6 +40,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const cameraSpring = { stiffness: 120, damping: 20, mass: 0.8 };
 /** Headroom above and below the dealt holders for a raised card. */
 const RAISE_ROOM = 16;
+/** How long a closed posting's people take to fade away. */
+const EXIT_FADE = 0.25;
 
 /**
  * The senior core as a 3D stage: its three postings as black cards standing
@@ -284,25 +293,35 @@ export function CoreStage3D({
         >
           {/* Before the fan in the document, so its lines run behind the
             posting cards rather than across them. */}
-          {layout?.quotes && open && (
-            <HolderQuotes
-              key={`${openPost}-${playKey}`}
-              people={people}
-              highlightId={highlight}
-              oddSide={poses[openIndex].x > 0 ? 'right' : 'left'}
-              onHighlight={setHoveredMemberId}
-              bounds={sectionRef}
-              onOverflow={quotesOverflow}
-              stageWidth={size.stage}
-              gridTop={layout.gridTop}
-              gridHeight={layout.gridHeight}
-              cardWidth={layout.cardWidth}
-              columns={layout.columns}
-              columnWidth={layout.quoteWidth}
-              columnX={layout.quoteX}
-              showRole={operations}
-            />
-          )}
+          {/* Closing a posting, or switching to another, fades its people
+              out rather than cutting them: the new deal waits a beat for its
+              posting card, and the old ones leave in that beat. */}
+          <AnimatePresence>
+            {layout?.quotes && open && (
+              <motion.div
+                key={`${openPost}-${playKey}`}
+                className="pointer-events-none absolute inset-0"
+                exit={{ opacity: 0, transition: { duration: EXIT_FADE } }}
+              >
+                <HolderQuotes
+                  people={people}
+                  highlightId={highlight}
+                  oddSide={poses[openIndex].x > 0 ? 'right' : 'left'}
+                  onHighlight={setHoveredMemberId}
+                  bounds={sectionRef}
+                  onOverflow={quotesOverflow}
+                  stageWidth={size.stage}
+                  gridTop={layout.gridTop}
+                  gridHeight={layout.gridHeight}
+                  cardWidth={layout.cardWidth}
+                  columns={layout.columns}
+                  columnWidth={layout.quoteWidth}
+                  columnX={layout.quoteX}
+                  showRole={operations}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
           {layout && (
             <motion.div
               className="absolute top-0"
@@ -351,29 +370,35 @@ export function CoreStage3D({
             </motion.div>
           )}
 
-          {layout && open && (
-            <div className="absolute left-0" style={{ top: layout.gridTop }}>
-              <CardDeal
+          <AnimatePresence>
+            {layout && open && (
+              <motion.div
                 key={`${openPost}-${playKey}`}
-                // With the quotes beside the fan, a card's own frosted bar would
-                // say the same thing twice, so the cards go without it.
-                cards={people.map((member) =>
-                  layout.quotes
-                    ? { ...memberDealCard(member), reveal: undefined }
-                    : memberDealCard(member, operations),
-                )}
-                activeId={highlight}
-                onPick={(card) => setActiveMemberId(card.id)}
-                onHoverChange={setHoveredMemberId}
-                cardWidth={layout.cardWidth}
-                columns={layout.columns}
-                width={size.stage}
-                height={layout.gridHeight}
-                origin={origin}
-                smooth
-              />
-            </div>
-          )}
+                className="absolute left-0"
+                style={{ top: layout.gridTop }}
+                exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: EXIT_FADE } }}
+              >
+                <CardDeal
+                  // With the quotes beside the fan, a card's own frosted bar would
+                  // say the same thing twice, so the cards go without it.
+                  cards={people.map((member) =>
+                    layout.quotes
+                      ? { ...memberDealCard(member), reveal: undefined }
+                      : memberDealCard(member, operations),
+                  )}
+                  activeId={highlight}
+                  onPick={(card) => setActiveMemberId(card.id)}
+                  onHoverChange={setHoveredMemberId}
+                  cardWidth={layout.cardWidth}
+                  columns={layout.columns}
+                  width={size.stage}
+                  height={layout.gridHeight}
+                  origin={origin}
+                  smooth
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="mt-md gap-md tablet:flex-row relative flex flex-col items-center justify-center">

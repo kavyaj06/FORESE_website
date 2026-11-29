@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { motion, useInView } from 'framer-motion';
+import { AnimatePresence, motion, useInView } from 'framer-motion';
 import { ArrowUpRight, RotateCcw, Users } from 'lucide-react';
 import { Container } from '@/components/layout/Container';
 import type { ClubMember } from '@/data/team';
@@ -250,17 +250,25 @@ export function CorePhoneStage({
             ))}
           </div>
 
-          {open && width > 0 && (
-            <PhoneTimeline
-              showRole={operations}
-              key={`${openPost}-${playKey}`}
-              people={people}
-              activeId={activeMemberId}
-              onTap={(id) => setActiveMemberId((now) => (now === id ? null : id))}
-              // From the posting card's middle to the first photo's middle.
-              from={{ x: width / 2, y: -(PHONE_DECK.height / 2 + 64) }}
-            />
-          )}
+          {/* Closing, or swiping to another posting while one is open, fades
+              the people out first; the next posting's people deal in after. */}
+          <AnimatePresence mode="wait" initial={false}>
+            {open && width > 0 && (
+              <motion.div
+                key={`${openPost}-${playKey}`}
+                exit={{ opacity: 0, transition: { duration: 0.2 } }}
+              >
+                <PhoneTimeline
+                  showRole={operations}
+                  people={people}
+                  activeId={activeMemberId}
+                  onTap={(id) => setActiveMemberId((now) => (now === id ? null : id))}
+                  // From the posting card's middle to the first photo's middle.
+                  from={{ x: width / 2, y: -(PHONE_DECK.height / 2 + 64) }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="mt-lg gap-md relative flex flex-col items-center justify-center">

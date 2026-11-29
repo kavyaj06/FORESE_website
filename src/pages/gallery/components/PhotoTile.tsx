@@ -38,7 +38,7 @@ export function PhotoTile({
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${eventName}: ${alt}. Photograph ${position} of ${total}. Open larger view.`}
+      aria-label={`${eventName}: ${alt.replace(/\.$/, '')}. Photograph ${position} of ${total}. Open larger view.`}
       className={cn(
         'group border-border bg-surface-raised relative block w-full overflow-hidden rounded-lg border',
         'duration-base ease-out-brand transition-[border-color,box-shadow]',

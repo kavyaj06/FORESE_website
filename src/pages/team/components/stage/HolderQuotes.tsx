@@ -35,6 +35,10 @@ const ROLE_DRAW = 0.45;
 const ROLE_AFTER = 0.3 + ROLE_DRAW;
 /** How far the curve's handles reach out from each end. */
 const HANDLE = 64;
+/** How far a line from a card's top rises straight up before it bends. */
+const LIFT_RISE = 70;
+/** Where that line heads first when its box is not well above the card. */
+const LEAN = { x: 56, y: 44 };
 /** How far a column must clear the photo row to sit beside it. */
 const BESIDE_CLEARANCE = 32;
 
@@ -119,8 +123,9 @@ export function HolderQuotes({
   // Where the photos are, to tell whether a column can sit beside them.
   const rowLeft = Math.min(...slots.map((slot) => slot.x));
   const rowRight = Math.max(...slots.map((slot) => slot.x)) + cardWidth;
-  const rowMiddle =
-    gridTop + Math.min(...slots.map((slot) => slot.y)) + (cardWidth * DEAL_RATIO) / 2;
+  // A box beside the photos is centred level with their top edge, where its
+  // line starts, so the line arches across to it rather than doubling back.
+  const rowTop = gridTop + Math.min(...slots.map((slot) => slot.y));
   const besideLeft = !showRole && columnX + columnWidth + BESIDE_CLEARANCE <= rowLeft;
   const besideRight =
     !showRole && stageWidth - columnX - columnWidth - BESIDE_CLEARANCE >= rowRight;
@@ -169,15 +174,12 @@ export function HolderQuotes({
             .reduce((sum, person) => sum + heightOf(person.id) + QUOTE_BOX_GAP, 0);
           // Beside the photos when the column clears their row — a posting
           // with few people, whose photos sit in a narrow group mid-stage —
-          // centred on the photos' middle. Otherwise centred in the space
+          // centred on the photos' top edge. Otherwise centred in the space
           // above them; a tall column may reach a little above the stage.
           const beside = left ? besideLeft : besideRight;
           const top =
             (beside
-              ? Math.min(
-                  Math.max(-QUOTE_OVERHANG, rowMiddle - used / 2),
-                  gridTop + gridHeight - used,
-                )
+              ? Math.min(Math.max(-QUOTE_OVERHANG, rowTop - used / 2), gridTop + gridHeight - used)
               : Math.max(-QUOTE_OVERHANG, (space - used) / 2)) + above;
           const slot = slots[index];
 
@@ -243,8 +245,15 @@ function linkPath(
   const end = { x: side === 1 ? box.x + width : box.x, y: box.y + height / 2 };
   const handle = { x: end.x + side * HANDLE, y: end.y };
   // From the top of the card the line first rises; from its side it first
-  // runs outward, towards the box.
-  const start = fromSide ? { x: card.x - side * HANDLE, y: card.y } : { x: card.x, y: card.y - 70 };
+  // runs outward, towards the box. A box that is not well above the card —
+  // beside it, or dragged down — gets a line that leans towards it as it
+  // rises, so it arches over rather than curling back on itself.
+  const rise = card.y - end.y;
+  const start = fromSide
+    ? { x: card.x - side * HANDLE, y: card.y }
+    : rise >= LIFT_RISE
+      ? { x: card.x, y: card.y - LIFT_RISE }
+      : { x: card.x - side * LEAN.x, y: card.y - LEAN.y };
   return {
     end,
     d: `M${card.x} ${card.y} C${start.x} ${start.y} ${handle.x} ${handle.y} ${end.x} ${end.y}`,

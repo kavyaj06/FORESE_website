@@ -1,3 +1,10 @@
 # Cloudflare Pages redirects. forese.co.in/coders goes to the Coders' Forum,
-# which is its own site on its own subdomain.
-/coders https://codersforum.forese.co.in/ 302
+# which is its own site on its own subdomain. The other spellings are the
+# ones people guess. 301: moved for good.
+/coders https://codersforum.forese.co.in/ 301
+/Coders https://codersforum.forese.co.in/ 301
+/codersforum https://codersforum.forese.co.in/ 301
+/Codersforum https://codersforum.forese.co.in/ 301
+/CodersForum https://codersforum.forese.co.in/ 301
+/coders-forum https://codersforum.forese.co.in/ 301
+/forum https://codersforum.forese.co.in/ 301

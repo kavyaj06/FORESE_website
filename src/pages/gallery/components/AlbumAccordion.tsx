@@ -50,7 +50,7 @@ export function AlbumAccordion({ photos, eventName, onOpen }: AlbumAccordionProp
             onMouseEnter={() => setActive(index)}
             onFocus={() => setActive(index)}
             onClick={() => onOpen(index)}
-            aria-label={`${eventName}: ${photo.alt}. Photograph ${index + 1} of ${photos.length}. Open larger view.`}
+            aria-label={`${eventName}: ${photo.alt.replace(/\.$/, '')}. Photograph ${index + 1} of ${photos.length}. Open larger view.`}
             className={cn(
               'group border-border relative min-w-0 overflow-hidden rounded-lg border',
               'ease-out-brand transition-[flex-grow,border-color] duration-500',
