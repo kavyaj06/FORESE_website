@@ -260,7 +260,7 @@ export interface NavAction {
 
 export const NAV_ACTION: NavAction = {
   label: 'Coders\u2019 Forum',
-  href: 'https://coders-forum.vercel.app/',
+  href: 'https://codersforum.forese.co.in/',
 };
 
 /** Routes belonging to a given footer column. */

@@ -1,0 +1,3 @@
+# Cloudflare Pages redirects. forese.co.in/coders goes to the Coders' Forum,
+# which is its own site on its own subdomain.
+/coders https://codersforum.forese.co.in/ 302

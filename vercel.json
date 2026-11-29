@@ -3,7 +3,7 @@
   "redirects": [
     {
       "source": "/coders",
-      "destination": "https://coders-forum.vercel.app/",
+      "destination": "https://codersforum.forese.co.in/",
       "permanent": false
     }
   ],
