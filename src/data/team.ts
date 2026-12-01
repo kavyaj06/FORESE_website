@@ -144,8 +144,8 @@ export const CLUB_MEMBERS: ClubMember[] = [
     name: 'Mubashir Sheriff',
     rank: 'senior-core',
     role: 'President',
-    photo: '/images/c15.jpg',
-    quote: 'What matters lies neither in the beginning nor in the end',
+    photo: '/images/c15.png',
+    quote: 'Good company makes any journey worthwhile',
     linkedin: 'https://www.linkedin.com/in/r-mubashir-sheriff/',
   },
   {
