@@ -240,7 +240,7 @@ export const CLUB_MEMBERS: ClubMember[] = [
     name: 'Raghav GS',
     rank: 'junior-core',
     role: 'Tech Head',
-    quote: 'Most of the tooling exists because someone got tired of doing it by hand.',
+    quote: 'First I mine, then I craft.',
     photo: '/images/c23.jpg',
     linkedin: 'https://www.linkedin.com/in/raghav-gs-placeholder',
     email: 'raghav-gs@example.com',
