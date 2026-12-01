@@ -99,7 +99,7 @@ export function HomeHero() {
 
           <motion.p
             variants={prefersReducedMotion ? fadeInOnly : riseIn}
-            className="text-body-lg text-text-muted max-w-content-narrow"
+            className="text-body-lg text-text-muted max-w-[56rem]"
           >
             {HOME_HERO.description}
           </motion.p>

@@ -25,14 +25,14 @@ export const HOME_HERO = {
     { text: 'opportunity.', accent: true },
   ] as ReadonlyArray<{ text: string; accent?: boolean }>,
   description:
-    'FORESE runs the mock placements at Sri Venkateswara College of Engineering to connect students with HRs from leading companies through aptitude tests, group discussions and interviews, before the real ones that count.',
+    'FORESE\u2019s flagship events, Mock Placements and FORED, connect students with leading company HRs through aptitude tests, group discussions and interviews, while providing expert guidance on international admissions, scholarships and study-abroad opportunities. FORESE also conducts initiatives that promote professional growth and industry exposure.',
   actions: {
     primary: { label: 'How it works', to: '/mocks' },
     secondary: { label: 'See the gallery', to: '/gallery' },
   },
 } as const;
 
-/** DUMMY — company names are invented placeholders. */
+/** Companies that send HRs to the mock placements, as the club listed them. */
 export const RECRUITERS: string[] = [
   'Zoho',
   'Freshworks',
@@ -44,7 +44,16 @@ export const RECRUITERS: string[] = [
   'PayPal',
   'Ford',
   'Hexaware',
+  'HCLTech',
+  'L&T',
+  'Amazon',
+  'Accenture',
+  'Capgemini',
+  'Wipro',
 ];
+
+/** The line above the scrolling company names. */
+export const RECRUITERS_LABEL = 'Companies that attend our Mock Placements';
 
 /**
  * The club's real figures, with their labels exactly as supplied.
