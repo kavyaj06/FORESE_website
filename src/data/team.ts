@@ -182,6 +182,7 @@ export const CLUB_MEMBERS: ClubMember[] = [
     rank: 'junior-core',
     role: 'Executive Director',
     quote: 'ankara messi',
+    linkedin: 'https://www.linkedin.com/in/pragadeesh-s-7a6a5a352/',
     email: 'pragadeesh2907@gmail.com',
   },
   {
@@ -223,7 +224,7 @@ export const CLUB_MEMBERS: ClubMember[] = [
     role: 'Executive Director',
     quote: 'going to rock bottom, do you guys need anything?',
     linkedin: 'https://www.linkedin.com/in/srindhi-sarasija-placeholder',
-    email: 'srindhi-sarasija@example.com',
+    email: 'thesrinidhisarasija@gmail.com',
   },
   {
     id: 'pranaya',
@@ -243,7 +244,7 @@ export const CLUB_MEMBERS: ClubMember[] = [
     quote: 'First I mine, then I craft.',
     photo: '/images/c23.jpg',
     linkedin: 'https://www.linkedin.com/in/raghav-gs-placeholder',
-    email: 'raghav-gs@example.com',
+    email: 'raghavnotfound@gmail.com',
   },
   {
     id: 'kavya-j',
