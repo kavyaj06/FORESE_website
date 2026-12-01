@@ -1,5 +1,5 @@
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
-import { RECRUITERS } from '../data';
+import { RECRUITERS, RECRUITERS_LABEL } from '../data';
 
 /**
  * The companies that send interviewers, scrolling slowly across the foot of
@@ -36,40 +36,69 @@ import { RECRUITERS } from '../data';
  * so the two can never disagree.
  */
 const COPIES = 4;
+/**
+ * Seconds of travel per name, so the strip keeps the same reading speed as
+ * names are added: ten names took 42s before.
+ */
+const SECONDS_PER_NAME = 4.2;
+
+/** The short line above the strip, saying who these companies are. */
+function Label() {
+  return (
+    <p className="text-eyebrow text-text-muted mb-lg mt-16 text-center tracking-widest uppercase">
+      {RECRUITERS_LABEL}
+    </p>
+  );
+}
 
 export function RecruiterMarquee() {
   const prefersReducedMotion = usePrefersReducedMotion();
 
   if (prefersReducedMotion) {
     return (
-      <ul className="gap-x-xl gap-y-sm text-label text-text-muted px-gutter mt-3xl flex flex-wrap justify-center">
-        {RECRUITERS.map((name) => (
-          <li key={name}>{name}</li>
-        ))}
-      </ul>
+      <>
+        <Label />
+        <ul className="gap-x-xl gap-y-sm text-label text-text-muted px-gutter flex flex-wrap justify-center">
+          {RECRUITERS.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+      </>
     );
   }
 
   return (
-    <div className="mt-3xl group relative overflow-hidden">
-      <div
-        style={{ '--marquee-copies': COPIES } as React.CSSProperties}
-        className="marquee-track flex w-max group-hover:[animation-play-state:paused]"
-      >
-        {Array.from({ length: COPIES }, (_, copy) => (
-          // `pr-xl` matching the inner `gap-xl` is what keeps the seam exact:
-          // the gutter after the last name of a copy has to equal the gutter
-          // between names, and it has to belong to the copy rather than to the
-          // track. See the note above.
-          <ul key={copy} aria-hidden={copy > 0} className="gap-xl pr-xl flex shrink-0 items-center">
-            {RECRUITERS.map((name) => (
-              <li key={name} className="text-h3 text-text-muted whitespace-nowrap opacity-70">
-                {name}
-              </li>
-            ))}
-          </ul>
-        ))}
+    <>
+      <Label />
+      <div className="group relative overflow-hidden">
+        <div
+          style={
+            {
+              '--marquee-copies': COPIES,
+              '--marquee-duration': `${RECRUITERS.length * SECONDS_PER_NAME}s`,
+            } as React.CSSProperties
+          }
+          className="marquee-track flex w-max group-hover:[animation-play-state:paused]"
+        >
+          {Array.from({ length: COPIES }, (_, copy) => (
+            // `pr-xl` matching the inner `gap-xl` is what keeps the seam exact:
+            // the gutter after the last name of a copy has to equal the gutter
+            // between names, and it has to belong to the copy rather than to the
+            // track. See the note above.
+            <ul
+              key={copy}
+              aria-hidden={copy > 0}
+              className="gap-xl pr-xl flex shrink-0 items-center"
+            >
+              {RECRUITERS.map((name) => (
+                <li key={name} className="text-h3 text-text-muted whitespace-nowrap opacity-70">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
