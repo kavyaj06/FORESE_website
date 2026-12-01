@@ -90,6 +90,7 @@ const slot = (depth: number) => ({
 
 function Deck({ copy }: { copy: DeckCopy }) {
   const pin = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let context: { revert: () => void } | undefined;
@@ -102,7 +103,7 @@ function Deck({ copy }: { copy: DeckCopy }) {
         import('gsap'),
         import('gsap/ScrollTrigger'),
       ]);
-      if (cancelled || !pin.current) return;
+      if (cancelled || !pin.current || !stage.current) return;
 
       gsap.registerPlugin(ScrollTrigger);
 
@@ -129,18 +130,37 @@ function Deck({ copy }: { copy: DeckCopy }) {
         });
 
         const build = (perDeal: number, pinned: boolean) => {
+          const leadHold = pinned ? 0 : 0.15;
+          const tailHold = pinned ? 0 : 0.45;
+
           const timeline = gsap.timeline({
             scrollTrigger: {
               trigger: pin.current,
-              // Pinned: centred rather than held at the top. The stage is one
-              // card tall, so centring balances it in the viewport and, unlike
-              // the resume grid, it cannot collide with the 64px header and
-              // the 46px rail at any height.
+              // Pinned (tablet/desktop): centred rather than held at the top.
+              // The stage is one card tall, so centring balances it in the
+              // viewport and, unlike the resume grid, it cannot collide with
+              // the 64px header and the 46px rail at any height.
               //
-              // Unpinned: the deal plays across the stage's own travel through
-              // the viewport instead, which costs no page height at all.
-              start: pinned ? 'center center' : 'top 90%',
-              end: pinned ? `+=${deals * perDeal}%` : 'bottom 10%',
+              // Mobile (`!pinned`): driven by the CSS-sticky stage's travel
+              // inside the `dvh` scroll runway (`pin.current`) so there is no
+              // JS pin-spacer resizing on address-bar toggle, while all 4 cards
+              // still get a full runway and card 4 settles in view before the
+              // stage unsticks.
+              start: pinned
+                ? 'center center'
+                : () => {
+                    const top = stage.current
+                      ? parseFloat(getComputedStyle(stage.current).top) || 116
+                      : 116;
+                    return `top ${top}px`;
+                  },
+              end: pinned
+                ? `+=${deals * perDeal}%`
+                : () => {
+                    const outerH = pin.current?.offsetHeight ?? 0;
+                    const stageH = stage.current?.offsetHeight ?? 0;
+                    return `+=${Math.max(1, outerH - stageH)}`;
+                  },
               pin: pinned,
               scrub: 0.6,
               anticipatePin: 1,
@@ -148,7 +168,12 @@ function Deck({ copy }: { copy: DeckCopy }) {
             },
           });
 
+          if (leadHold > 0) {
+            timeline.to({}, { duration: leadHold });
+          }
+
           for (let deal = 0; deal < deals; deal += 1) {
+            const at = leadHold + deal;
             // The front card lifts off by its own height, so it clears the
             // pile completely rather than stopping halfway over the next one.
             // `offsetHeight` rather than a rect: it is layout, so it reads the
@@ -163,7 +188,7 @@ function Deck({ copy }: { copy: DeckCopy }) {
                 ease: 'power2.in',
                 duration: 1,
               },
-              deal,
+              at,
             );
 
             // The fade waits until the card is most of the way clear.
@@ -173,16 +198,20 @@ function Deck({ copy }: { copy: DeckCopy }) {
             // Opaque until it is out of the way is also what a real card
             // does: it occludes the next one, then stops being in front of
             // it.
-            timeline.to(cards[deal], { opacity: 0, ease: 'power1.in', duration: 0.35 }, deal + 0.6);
+            timeline.to(cards[deal], { opacity: 0, ease: 'power1.in', duration: 0.35 }, at + 0.6);
 
             // Everything behind it moves up one place at the same time.
             for (let behind = deal + 1; behind < cards.length; behind += 1) {
               timeline.to(
                 cards[behind],
                 { ...slot(behind - deal - 1), ease: 'power2.out', duration: 1 },
-                deal,
+                at,
               );
             }
+          }
+
+          if (tailHold > 0) {
+            timeline.to({}, { duration: tailHold });
           }
         };
 
@@ -192,19 +221,9 @@ function Deck({ copy }: { copy: DeckCopy }) {
         // scrolling.
         media.add('(min-width: 41rem)', () => build(60, true));
 
-        /* No pin on a phone, and this one is not a taste call.
-         *
-         * A pin's spacer is sized from the viewport height, and a phone's
-         * viewport height changes every time the address bar hides or shows.
-         * Measured: the spacer here goes from 1,295px to 1,614px on that
-         * change, so the document grows and shrinks by 300px under the
-         * reader's thumb while they are scrolling, and everything below it
-         * jumps. That is the glitch, and no amount of tuning the deal fixes
-         * it while the pin is there.
-         *
-         * The deal still runs; it is driven by the stage's own travel through
-         * the viewport instead. Nothing is held, nothing is added to the page
-         * height, and there is no spacer left to resize. */
+        // Mobile uses the CSS-sticky stage inside the `240dvh` runway so
+        // address-bar height changes never jump a JS pin-spacer, and card 4
+        // finishes dealing well before the stage unsticks.
         media.add('(max-width: 40.999rem)', () => build(0, false));
       }, pin);
 
@@ -223,33 +242,38 @@ function Deck({ copy }: { copy: DeckCopy }) {
   }, []);
 
   return (
-    <div ref={pin} className="isolate">
-      <Container>
-        <div className="gap-xl desktop:gap-3xl desktop:grid-cols-2 desktop:items-center grid grid-cols-1">
-          <SectionHeading
-            as="h3"
-            measure="measure"
-            title={copy.title}
-            description={copy.description}
-          />
+    <div ref={pin} className="max-tablet:relative max-tablet:min-h-[240dvh] isolate">
+      <div
+        ref={stage}
+        className="max-tablet:sticky max-tablet:top-[7.25rem] max-tablet:flex max-tablet:min-h-[calc(100dvh-7.25rem)] max-tablet:items-center"
+      >
+        <Container>
+          <div className="gap-xl desktop:gap-3xl desktop:grid-cols-2 desktop:items-center grid grid-cols-1">
+            <SectionHeading
+              as="h3"
+              measure="measure"
+              title={copy.title}
+              description={copy.description}
+            />
 
-          {/* One cell, four cards in it. The grid sizes itself to the tallest
-              and stretches the rest to match, which is what keeps a 75
-              character card and a 121 character one the same shape in a pile
-              where there is no row to stretch against. */}
-          <div className="grid">
-            {copy.items.map((item, index) => (
-              <div
-                key={item.title}
-                data-deck-card
-                className="col-start-1 row-start-1 will-change-transform"
-              >
-                <TipCard item={item} index={index} />
-              </div>
-            ))}
+            {/* One cell, four cards in it. The grid sizes itself to the tallest
+                and stretches the rest to match, which is what keeps a 75
+                character card and a 121 character one the same shape in a pile
+                where there is no row to stretch against. */}
+            <div className="grid">
+              {copy.items.map((item, index) => (
+                <div
+                  key={item.title}
+                  data-deck-card
+                  className="col-start-1 row-start-1 will-change-transform"
+                >
+                  <TipCard item={item} index={index} />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </Container>
+        </Container>
+      </div>
     </div>
   );
 }
