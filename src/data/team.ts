@@ -95,8 +95,8 @@ export interface ClubMember {
 
 export const CLUB_MEMBERS: ClubMember[] = [
   {
-    id: 'anushri-k',
-    name: 'Anushri K',
+    id: 'anushri-v',
+    name: 'Anushri V',
     rank: 'senior-core',
     role: 'General Secretary',
     photo: '/images/c11.jpg',
@@ -1028,7 +1028,6 @@ export const CLUB_MEMBERS: ClubMember[] = [
     name: 'Harshitha H',
     rank: 'member',
     team: 'content',
-    photoPosition: '50% 20%',
     photo: '/images/members/harshitha-h.jpg',
     quote: 'Quietly confident, naturally creative, and always ready to make my mark',
     linkedin: 'https://www.linkedin.com/in/harshitha-h-b24a013b9',
@@ -1079,7 +1078,7 @@ export const CLUB_MEMBERS: ClubMember[] = [
     photoPosition: '50% 15%',
     photo: '/images/members/k-jaideep.jpg',
     quote: 'To shine the brightest light is to be who you truly are',
-    linkedin: 'https://www.linkedin.com/in/jaideep-karuppasamy-b3a91721a',
+    linkedin: 'https://www.linkedin.com/in/jaideep-k-b3a91721a',
     email: 'Jaideepkaruppasamy@gmail.com',
   },
   {

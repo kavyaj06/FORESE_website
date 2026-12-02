@@ -346,7 +346,7 @@ const SEED_EVENTS: ForeseEvent[] = [
     pageHref: '/mocks',
     cover: '/gallery/mock-placement-drive-2026/01.jpg',
     name: 'Mock Placements 2026',
-    date: '2026-02-15',
+    date: '2026-03-15',
     blurb: 'The full rehearsal: aptitude, group discussion and interview panels.',
     // Not drafted. The first paragraph is the club's own, carried over from
     // `MOCK_PLACEMENTS_ABOUT` on the mock placements page; the second is that
