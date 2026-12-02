@@ -217,13 +217,13 @@ export const CLUB_MEMBERS: ClubMember[] = [
     email: 'ananyakannan1502@gmail.com',
   },
   {
-    id: 'srindhi-sarasija',
-    name: 'Srindhi Sarasija',
+    id: 'srinidhi-sarasija',
+    name: 'Srinidhi Sarasija',
     photo: '/images/c6.jpg',
     rank: 'junior-core',
     role: 'Executive Director',
     quote: 'going to rock bottom, do you guys need anything?',
-    linkedin: 'https://www.linkedin.com/in/srindhi-sarasija-placeholder',
+    linkedin: 'https://www.linkedin.com/in/srinidhi-sarasija',
     email: 'thesrinidhisarasija@gmail.com',
   },
   {
